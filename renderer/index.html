@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>手表维修报价</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ===== 工具栏 ===== -->
+  <header id="toolbar">
+    <div class="tb-group">
+      <input id="search" type="search" placeholder="搜索型号、维修项目、颜色、备注…" spellcheck="false">
+      <select id="filter-cat" title="按分类筛选"></select>
+      <select id="filter-item" title="按维修项目筛选"></select>
+    </div>
+    <div class="tb-group">
+      <button id="btn-add-model" class="btn">＋ 型号</button>
+      <button id="btn-add-item" class="btn">＋ 报价</button>
+      <button id="btn-edit" class="btn">编辑</button>
+      <button id="btn-delete" class="btn btn-danger-text">删除</button>
+    </div>
+    <div class="tb-spacer"></div>
+    <div class="tb-group">
+      <button id="btn-go-quote" class="btn btn-accent">报价单 <span id="quote-badge" class="badge hidden">0</span></button>
+    </div>
+  </header>
+
+  <!-- ===== 主视图：报价浏览 ===== -->
+  <main id="view-browse" class="view">
+    <aside id="sidebar">
+      <div class="sidebar-title">型号库</div>
+      <div id="model-list"></div>
+    </aside>
+    <section id="content">
+      <div id="table-head">
+        <h2 id="model-title">请选择左侧型号</h2>
+        <span id="model-meta"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="quote-table">
+          <thead>
+            <tr>
+              <th class="col-check" title="加入报价单">报价</th>
+              <th class="col-item">维修项目</th>
+              <th class="col-color">颜色</th>
+              <th class="col-price">价格</th>
+              <th class="col-remark">备注</th>
+            </tr>
+          </thead>
+          <tbody id="quote-tbody"></tbody>
+        </table>
+        <div id="empty-hint" class="empty-hint">在左侧选择一个型号，查看它的维修项目报价</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== 报价单视图 ===== -->
+  <main id="view-quote" class="view hidden">
+    <section id="quote-sheet">
+      <div class="qs-head">
+        <button id="btn-back" class="btn">← 返回报价</button>
+        <div class="qs-customer">
+          <label>客户 <input id="qc-name" type="text" placeholder="姓名（可留空）"></label>
+          <label>电话 <input id="qc-phone" type="text" placeholder="（可留空）"></label>
+        </div>
+        <div class="qs-shop">
+          <label>店铺名 <input id="qs-shop-name" type="text"></label>
+          <label>店铺电话 <input id="qs-shop-phone" type="text" placeholder="（可留空）"></label>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="col-item">型号</th>
+              <th class="col-item">维修项目</th>
+              <th class="col-color">颜色</th>
+              <th class="col-price">单价</th>
+              <th class="col-qty">数量</th>
+              <th class="col-price">小计</th>
+              <th class="col-op"></th>
+            </tr>
+          </thead>
+          <tbody id="quote-items-tbody"></tbody>
+        </table>
+        <div id="quote-empty" class="empty-hint">报价单是空的——回到报价页，勾选条目右侧的「报价」复选框即可加入</div>
+      </div>
+
+      <div class="qs-foot">
+        <div class="qs-note">
+          <label>单据备注 <input id="qs-note" type="text" placeholder="例如：价格仅供参考，以实际检测为准"></label>
+        </div>
+        <div class="qs-total">合计 <strong id="qs-total">¥0</strong></div>
+        <div class="qs-actions">
+          <button id="btn-print" class="btn">打印</button>
+          <button id="btn-save-pdf" class="btn">另存为 PDF</button>
+          <button id="btn-clear-quote" class="btn btn-danger-text">清空报价单</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== 状态栏 ===== -->
+  <footer id="statusbar">
+    <span id="st-models">型号 0</span>
+    <span id="st-items">报价 0 条</span>
+    <span id="st-selection"></span>
+    <span class="sb-spacer"></span>
+    <span id="st-save" class="st-ok">已就绪</span>
+  </footer>
+
+  <!-- ===== 弹窗 ===== -->
+  <dialog id="dlg-model">
+    <form method="dialog" class="dlg">
+      <h3 id="dlg-model-title">新增型号</h3>
+      <label>型号名称 <input name="name" required placeholder="如 GT4/46 或 Watch S9"></label>
+      <label>所属分类
+        <input name="category" list="cat-list" required placeholder="如 GT系列">
+        <datalist id="cat-list"></datalist>
+      </label>
+      <div class="dlg-actions">
+        <button value="cancel" class="btn">取消</button>
+        <button value="ok" class="btn btn-accent">确定</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-item">
+    <form method="dialog" class="dlg dlg-wide">
+      <h3 id="dlg-item-title">新增报价条目</h3>
+      <label>所属型号
+        <input name="model" id="item-model-input" list="model-list-dl" required>
+        <datalist id="model-list-dl"></datalist>
+      </label>
+      <div class="dlg-row">
+        <label>维修项目 <input name="item" required placeholder="如 更换屏幕总成"></label>
+        <label>颜色 <input name="color" placeholder="留空 = 不区分颜色"></label>
+      </div>
+      <div class="dlg-row">
+        <label>价格（元） <input name="price" type="text" inputmode="decimal" placeholder="如 135" required></label>
+        <label>备注 <input name="remark" placeholder="如 全新原装"></label>
+      </div>
+      <p class="dlg-tip">同一型号同一项目可按颜色添加多条，不同颜色不同价格。</p>
+      <div class="dlg-actions">
+        <button value="cancel" class="btn">取消</button>
+        <button value="ok" class="btn btn-accent">确定</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

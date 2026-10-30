@@ -1,0 +1,374 @@
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+const { autoUpdater } = require('electron-updater');
+const path = require('path');
+const fs = require('fs');
+
+const BUILTIN_DATA = path.join(__dirname, 'data', 'quote-data.json');
+const USER_DATA_FILE = () => path.join(app.getPath('userData'), 'quote-data.json');
+
+let mainWindow = null;
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1180,
+    height: 780,
+    minWidth: 900,
+    minHeight: 600,
+    icon: path.join(__dirname, 'build', 'icon.ico'),
+    autoHideMenuBar: false,
+    backgroundColor: '#f6f6f6',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+  mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  mainWindow.on('closed', () => { mainWindow = null; });
+}
+
+/* ---------- 数据读写 ---------- */
+
+function loadData() {
+  const file = USER_DATA_FILE();
+  if (fs.existsSync(file)) {
+    try {
+      return JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (e) {
+      dialog.showErrorBox('数据文件损坏', '本地数据文件解析失败，将恢复为内置数据。\n' + e.message);
+    }
+  }
+  return JSON.parse(fs.readFileSync(BUILTIN_DATA, 'utf8'));
+}
+
+function saveData(data) {
+  fs.mkdirSync(path.dirname(USER_DATA_FILE()), { recursive: true });
+  fs.writeFileSync(USER_DATA_FILE(), JSON.stringify(data, null, 2), 'utf8');
+}
+
+/* ---------- Excel 导入导出 ---------- */
+
+async function exportExcel(data, win) {
+  const ExcelJS = require('exceljs');
+  const defaultName = `手表维修报价_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: '导出报价 Excel',
+    defaultPath: defaultName,
+    filters: [{ name: 'Excel 工作簿', extensions: ['xlsx'] }]
+  });
+  if (canceled || !filePath) return { ok: false, canceled: true };
+
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('报价');
+  ws.columns = [
+    { header: '分类', key: 'category', width: 16 },
+    { header: '型号', key: 'model', width: 24 },
+    { header: '维修项目', key: 'item', width: 24 },
+    { header: '颜色', key: 'color', width: 12 },
+    { header: '价格(元)', key: 'price', width: 12 },
+    { header: '备注', key: 'remark', width: 36 }
+  ];
+  ws.getRow(1).font = { bold: true };
+  let count = 0;
+  for (const m of data.models) {
+    for (const q of m.items) {
+      ws.addRow({ category: m.category, model: m.name, item: q.repair_item, color: q.color, price: q.price, remark: q.remark });
+      count++;
+    }
+  }
+  await wb.xlsx.writeFile(filePath);
+  return { ok: true, filePath, dir: path.dirname(filePath), count };
+}
+
+async function importExcel(win) {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: '导入报价 Excel',
+    filters: [{ name: 'Excel 工作簿', extensions: ['xlsx', 'xls'] }],
+    properties: ['openFile']
+  });
+  if (canceled || !filePaths.length) return { ok: false, canceled: true };
+
+  const ExcelJS = require('exceljs');
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(filePaths[0]);
+  const ws = wb.getWorksheet(1);
+  if (!ws) return { ok: false, error: '无法读取工作表' };
+
+  // 找到表头行（前 5 行内匹配 分类/型号/维修项目）
+  const headerMap = { category: -1, model: -1, item: -1, color: -1, price: -1, remark: -1 };
+  const aliases = {
+    category: ['分类', '系列'],
+    model: ['型号', '设备型号', '手表型号'],
+    item: ['维修项目', '项目'],
+    color: ['颜色'],
+    price: ['价格', '价格(元)', '价格（元）', '报价'],
+    remark: ['备注', '说明']
+  };
+  let headerRow = -1;
+  for (let r = 1; r <= Math.min(5, ws.rowCount); r++) {
+    const row = ws.getRow(r);
+    let hit = 0;
+    row.eachCell((cell, col) => {
+      const text = String(cell.value ?? '').trim();
+      for (const key of Object.keys(aliases)) {
+        if (aliases[key].includes(text) && headerMap[key] === -1) { headerMap[key] = col; hit++; }
+      }
+    });
+    if (headerMap.model !== -1 && headerMap.item !== -1) { headerRow = r; break; }
+    Object.keys(headerMap).forEach(k => headerMap[k] = -1);
+  }
+  if (headerRow === -1) return { ok: false, error: '未找到表头（需要「型号」和「维修项目」列）' };
+
+  const models = [];
+  const byName = new Map();
+  const categories = [];
+  for (let r = headerRow + 1; r <= ws.rowCount; r++) {
+    const row = ws.getRow(r);
+    const get = (key) => {
+      const col = headerMap[key];
+      if (col === -1) return '';
+      let v = row.getCell(col).value;
+      if (v && typeof v === 'object' && v.result !== undefined) v = v.result;
+      if (v && typeof v === 'object' && v.text !== undefined) v = v.text;
+      return v === null || v === undefined ? '' : String(v).trim();
+    };
+    const modelName = get('model');
+    const itemName = get('item');
+    if (!modelName && !itemName) continue;
+    if (!itemName) continue; // 只有型号没有项目的行跳过
+    let m = byName.get(modelName);
+    if (!m) {
+      const cat = get('category') || '未分类';
+      m = { id: 'im' + (models.length + 1), name: modelName || '(未命名型号)', category: cat, order: models.length, items: [] };
+      byName.set(modelName, m);
+      models.push(m);
+      if (!categories.includes(cat)) categories.push(cat);
+    }
+    const priceText = get('price').replace(/[^\d.\-]/g, '');
+    const price = Math.round(parseFloat(priceText || '0') * 100) / 100;
+    m.items.push({
+      id: m.id + '-' + (m.items.length + 1),
+      repair_item: itemName,
+      color: get('color'),
+      price: isNaN(price) ? 0 : price,
+      remark: get('remark')
+    });
+  }
+  if (!models.length) return { ok: false, error: '表格中没有可导入的报价行' };
+  return { ok: true, models, categories, filePath: filePaths[0] };
+}
+
+/* ---------- 报价单打印 / 导出 PDF ---------- */
+
+async function renderQuoteDoc(win, html) {
+  const { BrowserWindow } = require('electron');
+  const printWin = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
+  await printWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+  return printWin;
+}
+
+async function printQuoteHtml(event, html) {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const printWin = await renderQuoteDoc(win, html);
+  printWin.webContents.print({ printBackground: true, margins: { marginType: 'default' } }, () => {
+    printWin.destroy();
+  });
+  return { ok: true };
+}
+
+async function saveQuotePdf(event, html) {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: '报价单保存为 PDF',
+    defaultPath: `报价单_${stamp}.pdf`,
+    filters: [{ name: 'PDF 文档', extensions: ['pdf'] }]
+  });
+  if (canceled || !filePath) return { ok: false, canceled: true };
+  const printWin = await renderQuoteDoc(win, html);
+  const buffer = await printWin.webContents.printToPDF({
+    printBackground: true,
+    margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 },
+    pageSize: 'A4'
+  });
+  fs.writeFileSync(filePath, buffer);
+  printWin.destroy();
+  return { ok: true, filePath };
+}
+
+/* ---------- 自动更新 ---------- */
+
+let manualUpdateCheck = false;
+
+function setupUpdater() {
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+  try {
+    const token = fs.readFileSync(path.join(app.getPath('userData'), 'update-token.txt'), 'utf8').trim();
+    if (token) {
+      autoUpdater.setFeedURL({ provider: 'github', owner: 'uaatb', repo: 'watch-quote', private: true, token });
+    }
+  } catch (e) { /* 无令牌文件时使用打包内的默认源 */ }
+
+  autoUpdater.on('update-available', (info) => {
+    dialog.showMessageBox(mainWindow, {
+      type: 'info',
+      title: '发现新版本',
+      message: `发现新版本 v${info.version}（当前 v${app.getVersion()}）`,
+      detail: '是否现在下载？下载完成后可选择立即重启安装。',
+      buttons: ['立即下载', '下次再说'],
+      defaultId: 0,
+      cancelId: 1
+    }).then(({ response }) => {
+      if (response === 0) {
+        autoUpdater.downloadUpdate().catch((err) => {
+          dialog.showErrorBox('下载失败', String((err && err.message) || err));
+        });
+      }
+    });
+  });
+
+  autoUpdater.on('update-not-available', () => {
+    if (manualUpdateCheck) {
+      manualUpdateCheck = false;
+      dialog.showMessageBox(mainWindow, {
+        type: 'info',
+        title: '检查更新',
+        message: `已是最新版本（v${app.getVersion()}）`
+      });
+    }
+  });
+
+  autoUpdater.on('update-downloaded', (info) => {
+    dialog.showMessageBox(mainWindow, {
+      type: 'info',
+      title: '更新就绪',
+      message: `新版本 v${info.version} 已下载完成`,
+      detail: '立即重启并安装新版本？',
+      buttons: ['立即重启安装', '下次启动时自动安装'],
+      defaultId: 0,
+      cancelId: 1
+    }).then(({ response }) => {
+      if (response === 0) autoUpdater.quitAndInstall(true, true);
+    });
+  });
+
+  autoUpdater.on('error', () => { /* 自动检查失败保持静默，手动检查在 promise 中报错 */ });
+
+  // 启动 5 秒后静默检查一次
+  setTimeout(() => {
+    autoUpdater.checkForUpdates().catch(() => {});
+  }, 5000);
+}
+
+function checkUpdateManual() {
+  manualUpdateCheck = true;
+  autoUpdater.checkForUpdates().catch((err) => {
+    manualUpdateCheck = false;
+    dialog.showErrorBox('检查更新失败', String((err && err.message) || err));
+  });
+}
+
+/* ---------- 菜单 ---------- */
+
+function send(channel, payload) {
+  if (mainWindow) mainWindow.webContents.send(channel, payload);
+}
+
+function buildMenu() {
+  const isMac = process.platform === 'darwin';
+  const template = [
+    ...(isMac ? [{ role: 'appMenu' }] : []),
+    {
+      label: '文件(&F)',
+      submenu: [
+        { label: '新建报价单(&N)', accelerator: 'CmdOrCtrl+N', click: () => send('menu', 'new-quote') },
+        { type: 'separator' },
+        { label: '导入 Excel(&I)…', click: () => send('menu', 'import-excel') },
+        { label: '导出 Excel(&E)…', accelerator: 'CmdOrCtrl+S', click: () => send('menu', 'export-excel') },
+        { type: 'separator' },
+        isMac ? { role: 'close', label: '关闭(&W)' } : { role: 'quit', label: '退出(&X)' }
+      ]
+    },
+    {
+      label: '编辑(&E)',
+      submenu: [
+        { label: '新增型号(&M)…', accelerator: 'CmdOrCtrl+Shift+N', click: () => send('menu', 'add-model') },
+        { label: '新增报价条目(&A)…', click: () => send('menu', 'add-item') },
+        { type: 'separator' },
+        { label: '编辑选中(&T)…', accelerator: 'CmdOrCtrl+Enter', click: () => send('menu', 'edit-selected') },
+        { label: '删除选中(&D)', accelerator: 'CmdOrCtrl+D', click: () => send('menu', 'delete-selected') },
+        { type: 'separator' },
+        { label: '恢复内置数据(&R)…', click: () => send('menu', 'reset-data') }
+      ]
+    },
+    {
+      label: '查看(&V)',
+      submenu: [
+        { label: '刷新(&R)', accelerator: 'F5', click: () => send('menu', 'refresh') },
+        { role: 'zoomIn', label: '放大(&I)' },
+        { role: 'zoomOut', label: '缩小(&O)' },
+        { role: 'resetZoom', label: '重置缩放(&0)' },
+        { type: 'separator' },
+        { role: 'togglefullscreen', label: '全屏(&F)' }
+      ]
+    },
+    {
+      label: '工具(&T)',
+      submenu: [
+        { label: '打印报价单(&P)…', accelerator: 'CmdOrCtrl+P', click: () => send('menu', 'print-quote') },
+        { label: '报价单另存为 PDF(&S)…', click: () => send('menu', 'save-pdf') },
+        { type: 'separator' },
+        { label: '检查更新(&U)', click: () => checkUpdateManual() }
+      ]
+    },
+    {
+      label: '帮助(&H)',
+      submenu: [
+        {
+          label: '关于(&A)',
+          click: () => {
+            dialog.showMessageBox(mainWindow, {
+              type: 'info',
+              title: '关于',
+              message: '手表维修报价',
+              detail: '版本 1.0.0\n智能手表维修报价管理工具\n\n查询 · 维护 · 报价单 · Excel 导入导出\n\n数据保存在本地：\n' + USER_DATA_FILE(),
+              icon: path.join(__dirname, 'build', 'icon.png')
+            });
+          }
+        }
+      ]
+    }
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+/* ---------- IPC 注册 ---------- */
+
+function registerIpc() {
+  ipcMain.handle('data:load', () => loadData());
+  ipcMain.handle('data:save', (_e, data) => { saveData(data); return { ok: true }; });
+  ipcMain.handle('data:reset', () => {
+    const builtin = JSON.parse(fs.readFileSync(BUILTIN_DATA, 'utf8'));
+    saveData(builtin);
+    return builtin;
+  });
+  ipcMain.handle('data:filePath', () => USER_DATA_FILE());
+  ipcMain.handle('excel:export', (e, data) => exportExcel(data || loadData(), BrowserWindow.fromWebContents(e.sender)));
+  ipcMain.handle('excel:import', (e) => importExcel(BrowserWindow.fromWebContents(e.sender)));
+  ipcMain.handle('quote:print', printQuoteHtml);
+  ipcMain.handle('quote:savePdf', saveQuotePdf);
+  ipcMain.handle('shell:openPath', (_e, p) => shell.openPath(p));
+}
+
+app.whenReady().then(() => {
+  registerIpc();
+  buildMenu();
+  createWindow();
+  setupUpdater();
+  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

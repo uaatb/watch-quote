@@ -1,0 +1,1725 @@
+{
+  "version": 1,
+  "shop": {
+    "name": "Kemagic Repair",
+    "phone": "",
+    "note": "价格仅供参考，以实际检测为准"
+  },
+  "categories": [
+    "GT系列",
+    "Watch系列",
+    "Watch D系列",
+    "Watch Buds系列",
+    "Watch Ultimate系列",
+    "Fit系列"
+  ],
+  "models": [
+    {
+      "id": "m1",
+      "name": "GT3/46",
+      "category": "GT系列",
+      "order": 0,
+      "items": [
+        {
+          "id": "m1-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 65,
+          "remark": ""
+        },
+        {
+          "id": "m1-2",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 130,
+          "remark": ""
+        },
+        {
+          "id": "m1-3",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 65,
+          "remark": ""
+        },
+        {
+          "id": "m1-4",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m2",
+      "name": "GT3pro",
+      "category": "GT系列",
+      "order": 1,
+      "items": [
+        {
+          "id": "m2-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 85,
+          "remark": "包含偏光更换"
+        },
+        {
+          "id": "m2-2",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 135,
+          "remark": "全新原装"
+        },
+        {
+          "id": "m2-3",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        },
+        {
+          "id": "m2-4",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 35,
+          "remark": ""
+        },
+        {
+          "id": "m2-5",
+          "repair_item": "更换电池",
+          "color": "",
+          "price": 50,
+          "remark": "全新原装电池"
+        },
+        {
+          "id": "m2-6",
+          "repair_item": "维修后盖",
+          "color": "",
+          "price": 85,
+          "remark": ""
+        },
+        {
+          "id": "m2-7",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m2-8",
+          "repair_item": "维修主板",
+          "color": "",
+          "price": 125,
+          "remark": ""
+        },
+        {
+          "id": "m2-9",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 55,
+          "remark": ""
+        },
+        {
+          "id": "m2-10",
+          "repair_item": "维修海拔气压",
+          "color": "",
+          "price": 35,
+          "remark": ""
+        },
+        {
+          "id": "m2-11",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 25,
+          "remark": ""
+        },
+        {
+          "id": "m2-12",
+          "repair_item": "维修送话麦克风",
+          "color": "",
+          "price": 40,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m3",
+      "name": "GT4/46",
+      "category": "GT系列",
+      "order": 2,
+      "items": [
+        {
+          "id": "m3-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 70,
+          "remark": "包含偏光更换"
+        },
+        {
+          "id": "m3-2",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 135,
+          "remark": "黑色/绿色（价格一致）"
+        },
+        {
+          "id": "m3-3",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 65,
+          "remark": "黑色/银色（价格一致）"
+        },
+        {
+          "id": "m3-4",
+          "repair_item": "更换刻度圈",
+          "color": "",
+          "price": 35,
+          "remark": "黑色/银色（价格一致）"
+        },
+        {
+          "id": "m3-5",
+          "repair_item": "维修后盖",
+          "color": "",
+          "price": 80,
+          "remark": ""
+        },
+        {
+          "id": "m3-6",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 120,
+          "remark": ""
+        },
+        {
+          "id": "m3-7",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m3-8",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 35,
+          "remark": ""
+        },
+        {
+          "id": "m3-9",
+          "repair_item": "维修海报气压",
+          "color": "",
+          "price": 45,
+          "remark": ""
+        },
+        {
+          "id": "m3-10",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 25,
+          "remark": ""
+        },
+        {
+          "id": "m3-11",
+          "repair_item": "维修送话麦克风",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m4",
+      "name": "GT4/41",
+      "category": "GT系列",
+      "order": 3,
+      "items": [
+        {
+          "id": "m4-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 70,
+          "remark": "包含偏光更换"
+        },
+        {
+          "id": "m4-2",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 135,
+          "remark": ""
+        },
+        {
+          "id": "m4-3",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 65,
+          "remark": "黑色/银色/金色（价格一致）"
+        },
+        {
+          "id": "m4-4",
+          "repair_item": "更换刻度圈",
+          "color": "",
+          "price": 35,
+          "remark": "黑色/银色/金色（价格一致）"
+        },
+        {
+          "id": "m4-5",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 45,
+          "remark": ""
+        },
+        {
+          "id": "m4-6",
+          "repair_item": "更换电池",
+          "color": "",
+          "price": 35,
+          "remark": "非原装电池"
+        },
+        {
+          "id": "m4-7",
+          "repair_item": "维修后盖",
+          "color": "",
+          "price": 60,
+          "remark": ""
+        },
+        {
+          "id": "m4-8",
+          "repair_item": "维修海拔气压",
+          "color": "",
+          "price": 45,
+          "remark": ""
+        },
+        {
+          "id": "m4-9",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 25,
+          "remark": ""
+        },
+        {
+          "id": "m4-10",
+          "repair_item": "维修送话麦克风",
+          "color": "",
+          "price": 45,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m5",
+      "name": "GT5/46",
+      "category": "GT系列",
+      "order": 4,
+      "items": [
+        {
+          "id": "m5-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 80,
+          "remark": "黑色/蓝色（价格一致）"
+        },
+        {
+          "id": "m5-2",
+          "repair_item": "更换偏光盖板",
+          "color": "",
+          "price": 85,
+          "remark": ""
+        },
+        {
+          "id": "m5-3",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 195,
+          "remark": "黑色/蓝色（价格一致）"
+        },
+        {
+          "id": "m5-4",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 65,
+          "remark": "黑色/银色（价格一致）"
+        },
+        {
+          "id": "m5-5",
+          "repair_item": "更换刻度圈",
+          "color": "",
+          "price": 35,
+          "remark": "黑色/银色（价格一致）"
+        },
+        {
+          "id": "m5-6",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 35,
+          "remark": ""
+        },
+        {
+          "id": "m5-7",
+          "repair_item": "维修后盖",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        },
+        {
+          "id": "m5-8",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 210,
+          "remark": "全新"
+        },
+        {
+          "id": "m5-9",
+          "repair_item": "更换塑料后壳",
+          "color": "",
+          "price": 80,
+          "remark": "全新"
+        },
+        {
+          "id": "m5-10",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 25,
+          "remark": ""
+        },
+        {
+          "id": "m5-11",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 75,
+          "remark": ""
+        },
+        {
+          "id": "m5-12",
+          "repair_item": "维修主板",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m5-13",
+          "repair_item": "维修海拔气压",
+          "color": "通用",
+          "price": 45,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m6",
+      "name": "GT5/41",
+      "category": "GT系列",
+      "order": 5,
+      "items": [
+        {
+          "id": "m6-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 70,
+          "remark": ""
+        },
+        {
+          "id": "m6-2",
+          "repair_item": "更换偏光盖板",
+          "color": "",
+          "price": 80,
+          "remark": "更换偏光不包风险"
+        },
+        {
+          "id": "m6-3",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m6-4",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 65,
+          "remark": "黑色/银色/金色（价格一致）"
+        },
+        {
+          "id": "m6-5",
+          "repair_item": "更换刻度圈",
+          "color": "",
+          "price": 35,
+          "remark": "黑色/银色/金色（价格一致）"
+        },
+        {
+          "id": "m6-6",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m6-7",
+          "repair_item": "更换电池",
+          "color": "",
+          "price": 35,
+          "remark": "非原装"
+        },
+        {
+          "id": "m6-8",
+          "repair_item": "维修后盖",
+          "color": "",
+          "price": 80,
+          "remark": ""
+        },
+        {
+          "id": "m6-9",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m6-10",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 75,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m7",
+      "name": "GT5Pro",
+      "category": "GT系列",
+      "order": 6,
+      "items": [
+        {
+          "id": "m7-1",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 65,
+          "remark": "黑色/银色（价格一致）"
+        },
+        {
+          "id": "m7-2",
+          "repair_item": "更换刻度圈",
+          "color": "",
+          "price": 35,
+          "remark": "黑色/银色（价格一致）"
+        },
+        {
+          "id": "m7-3",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 35,
+          "remark": ""
+        },
+        {
+          "id": "m7-4",
+          "repair_item": "维修后盖",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        },
+        {
+          "id": "m7-5",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 230,
+          "remark": "拆机"
+        },
+        {
+          "id": "m7-6",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 25,
+          "remark": ""
+        },
+        {
+          "id": "m7-7",
+          "repair_item": "维修送话麦克风",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m7-8",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 120,
+          "remark": ""
+        },
+        {
+          "id": "m7-9",
+          "repair_item": "维修主板",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m7-10",
+          "repair_item": "更换偏光外屏",
+          "color": "太空银",
+          "price": 105,
+          "remark": "外屏盖板使用原机旧盖板"
+        },
+        {
+          "id": "m7-11",
+          "repair_item": "更换屏幕总成",
+          "color": "太空银",
+          "price": 235,
+          "remark": "使用原机旧盖板，新液晶玻璃"
+        },
+        {
+          "id": "m7-12",
+          "repair_item": "更换屏幕",
+          "color": "太空银",
+          "price": 300,
+          "remark": "全新原装"
+        },
+        {
+          "id": "m7-13",
+          "repair_item": "更换偏光外屏",
+          "color": "黑色",
+          "price": 105,
+          "remark": "全新1:1原盖板"
+        },
+        {
+          "id": "m7-14",
+          "repair_item": "更换屏幕总成",
+          "color": "黑色",
+          "price": 235,
+          "remark": "全新原装"
+        }
+      ]
+    },
+    {
+      "id": "m8",
+      "name": "GT5Pro陶瓷款",
+      "category": "GT系列",
+      "order": 7,
+      "items": [
+        {
+          "id": "m8-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 120,
+          "remark": "原装拆机"
+        },
+        {
+          "id": "m8-2",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 185,
+          "remark": "原装拆机"
+        },
+        {
+          "id": "m8-3",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 350,
+          "remark": "全新"
+        },
+        {
+          "id": "m8-4",
+          "repair_item": "更换左/右 表耳",
+          "color": "",
+          "price": 50,
+          "remark": "原装拆机"
+        },
+        {
+          "id": "m8-5",
+          "repair_item": "整机拆件/调换配件",
+          "color": "",
+          "price": 50,
+          "remark": "纯手工！"
+        },
+        {
+          "id": "m8-6",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 249,
+          "remark": ""
+        },
+        {
+          "id": "m8-7",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 120,
+          "remark": ""
+        },
+        {
+          "id": "m8-8",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 25,
+          "remark": ""
+        },
+        {
+          "id": "m8-9",
+          "repair_item": "更换偏光盖板",
+          "color": "",
+          "price": 125,
+          "remark": "更换偏光不包风险"
+        }
+      ]
+    },
+    {
+      "id": "m9",
+      "name": "GT6/46",
+      "category": "GT系列",
+      "order": 8,
+      "items": [
+        {
+          "id": "m9-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 70,
+          "remark": ""
+        },
+        {
+          "id": "m9-2",
+          "repair_item": "更换偏光外屏",
+          "color": "",
+          "price": 80,
+          "remark": "更换偏光不包风险"
+        },
+        {
+          "id": "m9-3",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 185,
+          "remark": "黑色/绿色（价格一致）"
+        },
+        {
+          "id": "m9-4",
+          "repair_item": "自带中框组件",
+          "color": "",
+          "price": 60,
+          "remark": "纯手工！"
+        },
+        {
+          "id": "m9-5",
+          "repair_item": "更换刻度圈",
+          "color": "",
+          "price": 85,
+          "remark": "黑色/银色（价格一致）"
+        },
+        {
+          "id": "m9-6",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        },
+        {
+          "id": "m9-7",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 25,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m10",
+      "name": "GT6/41",
+      "category": "GT系列",
+      "order": 9,
+      "items": [
+        {
+          "id": "m10-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 70,
+          "remark": ""
+        },
+        {
+          "id": "m10-2",
+          "repair_item": "更换偏光外屏",
+          "color": "",
+          "price": 80,
+          "remark": "更换偏光不包风险"
+        },
+        {
+          "id": "m10-3",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 180,
+          "remark": ""
+        },
+        {
+          "id": "m10-4",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 100,
+          "remark": "银色/金色"
+        },
+        {
+          "id": "m10-5",
+          "repair_item": "更换刻度圈",
+          "color": "",
+          "price": 85,
+          "remark": "银色/金色"
+        },
+        {
+          "id": "m10-6",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        },
+        {
+          "id": "m10-7",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 25,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m11",
+      "name": "watch3",
+      "category": "Watch系列",
+      "order": 10,
+      "items": [
+        {
+          "id": "m11-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 75,
+          "remark": ""
+        },
+        {
+          "id": "m11-2",
+          "repair_item": "自带中框组件",
+          "color": "",
+          "price": 60,
+          "remark": "纯手工！"
+        },
+        {
+          "id": "m11-3",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 95,
+          "remark": ""
+        },
+        {
+          "id": "m11-4",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 55,
+          "remark": ""
+        },
+        {
+          "id": "m11-5",
+          "repair_item": "更换下按键排线",
+          "color": "",
+          "price": 55,
+          "remark": ""
+        },
+        {
+          "id": "m11-6",
+          "repair_item": "维修主板",
+          "color": "",
+          "price": 135,
+          "remark": ""
+        },
+        {
+          "id": "m11-7",
+          "repair_item": "维修海拔气压",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m11-8",
+          "repair_item": "维修送话麦克风",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m12",
+      "name": "watch3pro",
+      "category": "Watch系列",
+      "order": 11,
+      "items": [
+        {
+          "id": "m12-1",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 55,
+          "remark": ""
+        },
+        {
+          "id": "m12-2",
+          "repair_item": "更换电池",
+          "color": "",
+          "price": 50,
+          "remark": "全新原装"
+        },
+        {
+          "id": "m12-3",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        },
+        {
+          "id": "m12-4",
+          "repair_item": "维修海拔气压",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m12-5",
+          "repair_item": "维修送话麦克风",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m12-6",
+          "repair_item": "维修主板",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m12-7",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 210,
+          "remark": "全新原装"
+        },
+        {
+          "id": "m12-8",
+          "repair_item": "更换外屏",
+          "color": "仿盖板",
+          "price": 75,
+          "remark": ""
+        },
+        {
+          "id": "m12-9",
+          "repair_item": "更换外屏",
+          "color": "原装盖板",
+          "price": 120,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m13",
+      "name": "watch3pronew",
+      "category": "Watch系列",
+      "order": 12,
+      "items": [
+        {
+          "id": "m13-1",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 210,
+          "remark": "全新原装"
+        },
+        {
+          "id": "m13-2",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 55,
+          "remark": ""
+        },
+        {
+          "id": "m13-3",
+          "repair_item": "更换电池",
+          "color": "",
+          "price": 50,
+          "remark": "全新原装"
+        },
+        {
+          "id": "m13-4",
+          "repair_item": "维修后盖",
+          "color": "",
+          "price": 85,
+          "remark": ""
+        },
+        {
+          "id": "m13-5",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 185,
+          "remark": ""
+        },
+        {
+          "id": "m13-6",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 55,
+          "remark": ""
+        },
+        {
+          "id": "m13-7",
+          "repair_item": "维修主板",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m13-8",
+          "repair_item": "更换外屏",
+          "color": "仿盖板",
+          "price": 75,
+          "remark": ""
+        },
+        {
+          "id": "m13-9",
+          "repair_item": "更换外屏",
+          "color": "原盖板",
+          "price": 120,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m14",
+      "name": "watch4",
+      "category": "Watch系列",
+      "order": 13,
+      "items": [
+        {
+          "id": "m14-1",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 85,
+          "remark": "外屏碎/屏幕坏（统一价）"
+        },
+        {
+          "id": "m14-2",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 45,
+          "remark": ""
+        },
+        {
+          "id": "m14-3",
+          "repair_item": "更换电池",
+          "color": "",
+          "price": 45,
+          "remark": "非原装"
+        },
+        {
+          "id": "m14-4",
+          "repair_item": "维修后盖",
+          "color": "",
+          "price": 90,
+          "remark": ""
+        },
+        {
+          "id": "m14-5",
+          "repair_item": "维修后盖总成",
+          "color": "",
+          "price": 135,
+          "remark": ""
+        },
+        {
+          "id": "m14-6",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 25,
+          "remark": ""
+        },
+        {
+          "id": "m14-7",
+          "repair_item": "维修主板",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m14-8",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 55,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m15",
+      "name": "watch4pro/太空探索版",
+      "category": "Watch系列",
+      "order": 14,
+      "items": [
+        {
+          "id": "m15-1",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 95,
+          "remark": "外屏碎/屏幕总成（价格一致）"
+        },
+        {
+          "id": "m15-2",
+          "repair_item": "自带中框组件",
+          "color": "",
+          "price": 45,
+          "remark": "纯手工！"
+        },
+        {
+          "id": "m15-3",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 35,
+          "remark": ""
+        },
+        {
+          "id": "m15-4",
+          "repair_item": "更换太空探索中框",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        },
+        {
+          "id": "m15-5",
+          "repair_item": "更换太空探索陶瓷圈",
+          "color": "",
+          "price": 120,
+          "remark": ""
+        },
+        {
+          "id": "m15-6",
+          "repair_item": "更换电池",
+          "color": "",
+          "price": 45,
+          "remark": "非原装"
+        },
+        {
+          "id": "m15-7",
+          "repair_item": "维修后盖",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        },
+        {
+          "id": "m15-8",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m15-9",
+          "repair_item": "更换陶瓷后壳",
+          "color": "",
+          "price": 65,
+          "remark": ""
+        },
+        {
+          "id": "m15-10",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 25,
+          "remark": ""
+        },
+        {
+          "id": "m15-11",
+          "repair_item": "主板维修",
+          "color": "",
+          "price": 230,
+          "remark": ""
+        },
+        {
+          "id": "m15-12",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 55,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m16",
+      "name": "watch5/46",
+      "category": "Watch系列",
+      "order": 15,
+      "items": [
+        {
+          "id": "m16-1",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 135,
+          "remark": "外屏碎/屏幕总成（价格一致）"
+        },
+        {
+          "id": "m16-2",
+          "repair_item": "自带中框组件",
+          "color": "",
+          "price": 60,
+          "remark": ""
+        },
+        {
+          "id": "m16-3",
+          "repair_item": "更换血氧总成",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m16-4",
+          "repair_item": "更换血氧玻璃",
+          "color": "",
+          "price": 80,
+          "remark": ""
+        },
+        {
+          "id": "m16-5",
+          "repair_item": "维修后盖",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m16-6",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 300,
+          "remark": ""
+        },
+        {
+          "id": "m16-7",
+          "repair_item": "更换陶瓷后圈",
+          "color": "",
+          "price": 120,
+          "remark": ""
+        },
+        {
+          "id": "m16-8",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m17",
+      "name": "watch5/42",
+      "category": "Watch系列",
+      "order": 16,
+      "items": [
+        {
+          "id": "m17-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 300,
+          "remark": ""
+        },
+        {
+          "id": "m17-2",
+          "repair_item": "更换血氧总成",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m17-3",
+          "repair_item": "更换血氧玻璃",
+          "color": "",
+          "price": 80,
+          "remark": ""
+        },
+        {
+          "id": "m17-4",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m18",
+      "name": "watchD2",
+      "category": "Watch D系列",
+      "order": 17,
+      "items": [
+        {
+          "id": "m18-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 85,
+          "remark": ""
+        },
+        {
+          "id": "m18-2",
+          "repair_item": "更换偏光外屏",
+          "color": "",
+          "price": 90,
+          "remark": "更换偏光不包风险"
+        },
+        {
+          "id": "m18-3",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 280,
+          "remark": ""
+        },
+        {
+          "id": "m18-4",
+          "repair_item": "更换气泵",
+          "color": "",
+          "price": 280,
+          "remark": ""
+        },
+        {
+          "id": "m18-5",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 260,
+          "remark": ""
+        },
+        {
+          "id": "m18-6",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 120,
+          "remark": ""
+        },
+        {
+          "id": "m18-7",
+          "repair_item": "维修主板",
+          "color": "",
+          "price": 185,
+          "remark": ""
+        },
+        {
+          "id": "m18-8",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 40,
+          "remark": ""
+        },
+        {
+          "id": "m18-9",
+          "repair_item": "维修送话麦克风",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m18-10",
+          "repair_item": "更换中框",
+          "color": "金色",
+          "price": 150,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m19",
+      "name": "watchBuds一代",
+      "category": "Watch Buds系列",
+      "order": 18,
+      "items": [
+        {
+          "id": "m19-1",
+          "repair_item": "调换屏幕总成",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m19-2",
+          "repair_item": "整机维修",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m20",
+      "name": "watchUlitmate一代",
+      "category": "Watch Ultimate系列",
+      "order": 19,
+      "items": [
+        {
+          "id": "m20-1",
+          "repair_item": "外屏碎/屏幕总成（价格一致）",
+          "color": "",
+          "price": 155,
+          "remark": ""
+        },
+        {
+          "id": "m20-2",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 185,
+          "remark": "黑色/银色"
+        },
+        {
+          "id": "m20-3",
+          "repair_item": "更换电池",
+          "color": "",
+          "price": 50,
+          "remark": "非原装"
+        },
+        {
+          "id": "m20-4",
+          "repair_item": "更换后盖总成",
+          "color": "",
+          "price": 350,
+          "remark": ""
+        },
+        {
+          "id": "m20-5",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 55,
+          "remark": ""
+        },
+        {
+          "id": "m20-6",
+          "repair_item": "维修主板",
+          "color": "",
+          "price": 450,
+          "remark": ""
+        },
+        {
+          "id": "m20-7",
+          "repair_item": "扬声器/震动",
+          "color": "",
+          "price": 35,
+          "remark": ""
+        },
+        {
+          "id": "m20-8",
+          "repair_item": "陶瓷表圈",
+          "color": "绿色",
+          "price": 280,
+          "remark": ""
+        },
+        {
+          "id": "m20-9",
+          "repair_item": "陶瓷表圈",
+          "color": "蓝色",
+          "price": 100,
+          "remark": ""
+        },
+        {
+          "id": "m20-10",
+          "repair_item": "陶瓷表圈",
+          "color": "黑色",
+          "price": 75,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m21",
+      "name": "watchUlitmate二代",
+      "category": "Watch Ultimate系列",
+      "order": 20,
+      "items": [
+        {
+          "id": "m21-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 300,
+          "remark": ""
+        },
+        {
+          "id": "m21-2",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 850,
+          "remark": "原装换面（有褶皱）"
+        },
+        {
+          "id": "m21-3",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 249,
+          "remark": ""
+        },
+        {
+          "id": "m21-4",
+          "repair_item": "自带中框组件",
+          "color": "",
+          "price": 100,
+          "remark": "纯手工！"
+        },
+        {
+          "id": "m21-5",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        },
+        {
+          "id": "m21-6",
+          "repair_item": "更换开机排线",
+          "color": "",
+          "price": 139,
+          "remark": ""
+        },
+        {
+          "id": "m21-7",
+          "repair_item": "陶瓷表圈",
+          "color": "蓝色",
+          "price": 220,
+          "remark": ""
+        },
+        {
+          "id": "m21-8",
+          "repair_item": "陶瓷表圈",
+          "color": "黑色",
+          "price": 150,
+          "remark": "黑色"
+        }
+      ]
+    },
+    {
+      "id": "m22",
+      "name": "fit3",
+      "category": "Fit系列",
+      "order": 21,
+      "items": [
+        {
+          "id": "m22-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 75,
+          "remark": ""
+        },
+        {
+          "id": "m22-2",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 45,
+          "remark": ""
+        },
+        {
+          "id": "m22-3",
+          "repair_item": "更换塑料后盖",
+          "color": "",
+          "price": 25,
+          "remark": ""
+        },
+        {
+          "id": "m22-4",
+          "repair_item": "修复扬声器无声",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m22-5",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m23",
+      "name": "fit4",
+      "category": "Fit系列",
+      "order": 22,
+      "items": [
+        {
+          "id": "m23-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 75,
+          "remark": ""
+        },
+        {
+          "id": "m23-2",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 60,
+          "remark": ""
+        },
+        {
+          "id": "m23-3",
+          "repair_item": "更换塑料后盖",
+          "color": "",
+          "price": 45,
+          "remark": ""
+        },
+        {
+          "id": "m23-4",
+          "repair_item": "修复扬声器无声",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m23-5",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m24",
+      "name": "fit4pro",
+      "category": "Fit系列",
+      "order": 23,
+      "items": [
+        {
+          "id": "m24-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 95,
+          "remark": ""
+        },
+        {
+          "id": "m24-2",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 165,
+          "remark": ""
+        },
+        {
+          "id": "m24-3",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 85,
+          "remark": ""
+        },
+        {
+          "id": "m24-4",
+          "repair_item": "修复扬声器无声",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m24-5",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m25",
+      "name": "fit5",
+      "category": "Fit系列",
+      "order": 24,
+      "items": [
+        {
+          "id": "m25-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 120,
+          "remark": ""
+        },
+        {
+          "id": "m25-2",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 249,
+          "remark": ""
+        },
+        {
+          "id": "m25-3",
+          "repair_item": "更换中框组件",
+          "color": "",
+          "price": 75,
+          "remark": ""
+        },
+        {
+          "id": "m25-4",
+          "repair_item": "修复扬声器无声",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        },
+        {
+          "id": "m25-5",
+          "repair_item": "更换后盖",
+          "color": "",
+          "price": 50,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m26",
+      "name": "fit5pro",
+      "category": "Fit系列",
+      "order": 25,
+      "items": [
+        {
+          "id": "m26-1",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        }
+      ]
+    },
+    {
+      "id": "m27",
+      "name": "GT6Pro",
+      "category": "GT系列",
+      "order": 26,
+      "items": [
+        {
+          "id": "m27-1",
+          "repair_item": "更换外屏",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m27-2",
+          "repair_item": "更换偏光外屏",
+          "color": "",
+          "price": 160,
+          "remark": "更换偏光不包风险；使用旧盖板"
+        },
+        {
+          "id": "m27-3",
+          "repair_item": "更换屏幕总成",
+          "color": "",
+          "price": 210,
+          "remark": "黑色/棕色/太空银"
+        },
+        {
+          "id": "m27-4",
+          "repair_item": "自带中框组件",
+          "color": "",
+          "price": 60,
+          "remark": "纯手工！"
+        },
+        {
+          "id": "m27-5",
+          "repair_item": "更换刻度圈",
+          "color": "",
+          "price": 65,
+          "remark": "黑色/银色"
+        },
+        {
+          "id": "m27-6",
+          "repair_item": "维修后盖",
+          "color": "",
+          "price": 150,
+          "remark": ""
+        },
+        {
+          "id": "m27-7",
+          "repair_item": "心率玻璃",
+          "color": "",
+          "price": 100,
+          "remark": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "name": "watch-quote",
+  "productName": "手表维修报价",
+  "version": "1.0.1",
+  "description": "智能手表维修报价管理（查询 / 维护 / 报价单）",
+  "main": "main.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/uaatb/watch-quote.git"
+  },
+  "publish": {
+    "provider": "github",
+    "owner": "uaatb",
+    "repo": "watch-quote"
+  },
+  "author": "Kemagic Repair",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "exceljs": "^4.4.0"
+  },
+  "build": {
+    "appId": "com.kemagic.watchquote",
+    "productName": "手表维修报价",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**",
+      "data/**",
+      "build/icon.ico"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "手表维修报价"
+    }
+  }
+}
