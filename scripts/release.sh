@@ -27,10 +27,9 @@ npm run dist -- --publish always
 # 3. 草稿转正式（正式后客户端才能检测到）
 gh release edit "v$VERSION" --draft=false --repo uaatb/watch-quote
 
-# 4. 提交版本号变更并打标签推送
+# 4. 提交版本号变更并推送（Release 标签由 electron-builder 在远端自动创建）
 git add -A
 git diff --cached --quiet || git commit -m "release: v$VERSION"
-git tag "v$VERSION" 2>/dev/null || true
-git push origin main --tags
+git push origin main
 
 echo "==> v$VERSION 发布完成，客户端下次启动时将自动检测到更新"
