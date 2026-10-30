@@ -18,6 +18,13 @@ npm run dist                 # 只打包不发布（输出 dist/）
 bash scripts/release.sh      # 发布新版本（版本号自动+1 → 打包 → 传 GitHub Release → 提交推送）
 ```
 
+## 改动流程（分支约定）
+
+- **小改动**（修 bug、改文案、价格调整）：直接在 main 上改 → `npm start` 实测 → commit → `bash scripts/release.sh`
+- **大改动**（新功能模块、界面重构、数据结构调整）：先 `git switch -c feature/xxx` 开分支，在分支上改并实测，确认没问题再 `git switch main && git merge feature/xxx`，最后发布
+- **永远不要发布未经 `npm start` 实测的代码**——这是唯一不可妥协的纪律
+- 线上版本出问题：`git revert <commit>` 后重新 release，客户端会自动收到修复版本
+
 ## 发布纪律（重要）
 
 1. 改完代码先 `npm start` 实测，再 commit，最后 `bash scripts/release.sh`
