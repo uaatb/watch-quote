@@ -1,7 +1,7 @@
 {
   "name": "watch-quote",
   "productName": "手表维修报价",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "智能手表维修报价管理（查询 / 维护 / 报价单）",
   "main": "main.js",
   "repository": {

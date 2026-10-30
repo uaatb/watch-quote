@@ -5,7 +5,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 if [ -z "${GH_TOKEN:-}" ]; then
-  export GH_TOKEN="$(gh auth token)"
+  # 依次尝试：gh 登录态 → 应用更新令牌文件
+  if gh auth status >/dev/null 2>&1; then
+    export GH_TOKEN="$(gh auth token)"
+  elif [ -f "$APPDATA/手表维修报价/update-token.txt" ]; then
+    export GH_TOKEN="$(cat "$APPDATA/手表维修报价/update-token.txt")"
+  else
+    echo "错误：找不到 GitHub 令牌（环境变量 GH_TOKEN 或 %APPDATA%\\手表维修报价\\update-token.txt）" >&2
+    exit 1
+  fi
 fi
 
 # 1. 版本号 +1（只改 package.json，提交放在发布后）
