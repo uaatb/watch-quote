@@ -332,7 +332,7 @@ function buildMenu() {
               type: 'info',
               title: '关于',
               message: '手表维修报价',
-              detail: '版本 1.0.0\n智能手表维修报价管理工具\n\n查询 · 维护 · 报价单 · Excel 导入导出\n\n数据保存在本地：\n' + USER_DATA_FILE(),
+              detail: `版本 ${app.getVersion()}\n智能手表维修报价管理工具\n\n查询 · 维护 · 报价单 · Excel 导入导出\n\n数据保存在本地：\n` + USER_DATA_FILE(),
               icon: path.join(__dirname, 'build', 'icon.png')
             });
           }

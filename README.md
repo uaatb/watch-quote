@@ -35,8 +35,16 @@ npm start
 ## 打包安装程序
 
 ```bash
-npm run dist   # 输出到 dist/手表维修报价 Setup 1.0.0.exe
+npm run dist   # 输出到 dist/手表维修报价 Setup x.y.z.exe
 ```
+
+## Git 仓库与热更新
+
+- 私有仓库：https://github.com/uaatb/watch-quote （源码 + GitHub Releases 发布源）
+- **发布新版本**：提交代码后执行 `bash scripts/release.sh`，自动完成"版本号+1 → 打包 → 上传 Release"
+- **客户端更新**：应用启动 5 秒后自动检查新版本，弹窗提示后点击即可下载并重启安装；也可在菜单「工具 → 检查更新」手动查
+- 更新访问令牌：`%APPDATA%\手表维修报价\update-token.txt`（私有仓库需要，勿删勿提交）
+- AI 编程助手交接：见 `AGENTS.md`（项目约定、命令、踩坑记录都在里面）
 
 ## 目录结构
 
