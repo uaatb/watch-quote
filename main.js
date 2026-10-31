@@ -123,31 +123,63 @@ async function exportExcel(data, win) {
     cell.border = { bottom: { style: 'thin', color: { argb: 'FF171717' } } };
   });
 
+  // 一个型号一块：分类 / 型号纵向合并、只出现一次，维修项目一行一条挂在下面；
+  // 块与块之间留 8px 空行 + 一条稍深的顶线，避免两类型号糊在一起。
+  let rowIndex = 2;
   let count = 0;
   for (const m of modelsForExport(data)) {
-    for (const q of m.items) {
+    const items = Array.isArray(m.items) ? m.items : [];
+    if (!items.length) continue;
+
+    if (rowIndex > 2) {
+      ws.getRow(rowIndex).height = 8; // 型号之间的空行
+      rowIndex += 1;
+    }
+
+    const start = rowIndex;
+    items.forEach((q, i) => {
+      const row = ws.getRow(rowIndex);
+      row.height = 20;
+      if (i === 0) {
+        row.getCell(1).value = m.category || '未分类';
+        row.getCell(2).value = m.name || '未命名型号';
+      }
       // 空值写 null，不写空字符串：ExcelJS 会把空串塞进 sharedStrings，
       // 生成 <si><t></t></si>，一些 Excel / WPS 版本会因此提示修复。
-      const row = ws.addRow({
-        category: m.category || '',
-        model: m.name || '',
-        item: q.repair_item || '',
-        color: q.color || null,
-        price: Number(q.price) || 0,
-        remark: q.remark || null
-      });
+      row.getCell(3).value = q.repair_item || '';
+      if (q.color) row.getCell(4).value = q.color;
+      row.getCell(5).value = Number(q.price) || 0;
+      if (q.remark) row.getCell(6).value = q.remark;
       row.getCell(5).numFmt = '#,##0.##';
-      row.getCell(5).alignment = { horizontal: 'right' };
-      count++;
+      row.getCell(5).alignment = { horizontal: 'right', vertical: 'middle' };
+      row.getCell(3).alignment = { vertical: 'middle' };
+      row.getCell(4).alignment = { vertical: 'middle' };
+      row.getCell(6).alignment = { vertical: 'middle' };
+      rowIndex += 1;
+      count += 1;
+    });
+    const end = rowIndex - 1;
+
+    // 一个型号只有一条项目时不用合并
+    if (end > start) {
+      ws.mergeCells(start, 1, end, 1);
+      ws.mergeCells(start, 2, end, 2);
+    }
+    // 合并后的型号贴在块首，和第一条项目对齐，读起来是「这个型号带下面这些项目」
+    ws.getRow(start).getCell(1).alignment = { vertical: 'top', horizontal: 'left' };
+    ws.getRow(start).getCell(2).alignment = { vertical: 'top', horizontal: 'left' };
+    ws.getRow(start).getCell(1).font = { size: 10.5, color: { argb: 'FF737373' } };
+    ws.getRow(start).getCell(2).font = { bold: true, size: 11, color: { argb: 'FF000000' } };
+
+    // 本块每一行的浅灰下边线；块首再加一条稍深的顶线
+    for (let r = start; r <= end; r++) {
+      const row = ws.getRow(r);
+      const border = { bottom: { style: 'thin', color: { argb: 'FFEFEFEF' } } };
+      if (r === start) border.top = { style: 'thin', color: { argb: 'FFD4D4D4' } };
+      for (let c = 1; c <= 6; c++) row.getCell(c).border = border;
     }
   }
 
-  // 正文：浅灰发丝线 + 价格右对齐
-  for (let r = 2; r <= ws.rowCount; r++) {
-    ws.getRow(r).eachCell({ includeEmpty: false }, (cell) => {
-      cell.border = { bottom: { style: 'thin', color: { argb: 'FFE5E5E5' } } };
-    });
-  }
   await wb.xlsx.writeFile(filePath);
   return { ok: true, filePath, dir: path.dirname(filePath), count };
 }
@@ -194,6 +226,10 @@ async function importExcel(win) {
   const models = [];
   const byName = new Map();
   const categories = [];
+  // 导出的表是「一个型号一块」：分类/型号纵向合并，后面的项目行是空的。
+  // 读取时沿用上一个型号，否则合并出来的项目会全部丢掉。
+  let lastModel = '';
+  let lastCategory = '';
   for (let r = headerRow + 1; r <= ws.rowCount; r++) {
     const row = ws.getRow(r);
     const get = (key) => {
@@ -204,15 +240,21 @@ async function importExcel(win) {
       if (v && typeof v === 'object' && v.text !== undefined) v = v.text;
       return v === null || v === undefined ? '' : String(v).trim();
     };
-    const modelName = get('model');
+    const rawModel = get('model');
+    const rawCategory = get('category');
     const itemName = get('item');
-    if (!modelName && !itemName) continue;
+    if (!rawModel && !itemName) continue; // 空行 / 型号之间的间隔行
     if (!itemName) continue; // 只有型号没有项目的行跳过
-    let m = byName.get(modelName);
+    if (rawModel) {
+      lastModel = rawModel;
+      lastCategory = rawCategory || lastCategory || '未分类';
+    }
+    if (!lastModel) continue; // 没有型号的孤立项目，跳过
+    let m = byName.get(lastModel);
     if (!m) {
-      const cat = get('category') || '未分类';
-      m = { id: 'im' + (models.length + 1), name: modelName || '(未命名型号)', category: cat, order: models.length, items: [] };
-      byName.set(modelName, m);
+      const cat = lastCategory || '未分类';
+      m = { id: 'im' + (models.length + 1), name: lastModel, category: cat, order: models.length, items: [] };
+      byName.set(lastModel, m);
       models.push(m);
       if (!categories.includes(cat)) categories.push(cat);
     }
