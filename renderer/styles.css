@@ -720,6 +720,50 @@ input[type="checkbox"] { accent-color: #000; }
 .cell-remark { color: var(--body); font-size: 12px; }
 .cell-item .color-pill { margin-left: 8px; vertical-align: 1px; }
 
+/* ---------- 拖动排序 ---------- */
+
+.c-drag { width: 28px; text-align: center; }
+.grid th.c-drag,
+.grid tbody td.c-drag { padding: 0 3px; }
+.grid.mode-search .c-drag { display: none; }
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--mute);
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity .12s var(--ease), color .12s var(--ease), background .12s var(--ease);
+}
+.drag-handle svg { display: block; width: 14px; height: 14px; }
+.grid tbody tr:hover .drag-handle,
+.grid tbody tr.is-selected .drag-handle,
+.drag-handle:focus-visible { opacity: 1; }
+.drag-handle:hover { color: var(--ink); background: var(--tint); }
+.grid tbody tr.is-dragging td { background: var(--tint); color: var(--mute); }
+.grid tbody tr.is-dragging .drag-handle { opacity: 1; color: var(--ink); }
+
+body.is-dragging,
+body.is-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+
+.drop-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px solid var(--ink);
+  pointer-events: none;
+  z-index: 1;
+}
+
 .price {
   font-family: var(--mono);
   font-size: 12.5px;

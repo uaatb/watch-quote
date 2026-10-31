@@ -115,6 +115,7 @@
           <table class="grid" id="grid">
             <thead>
               <tr>
+                <th class="c-drag" aria-label="拖动排序"></th>
                 <th class="c-check">
                   <input type="checkbox" id="check-all" title="把当前列表全部加入报价单" aria-label="全选加入报价单">
                 </th>
@@ -131,6 +132,8 @@
             </thead>
             <tbody id="grid-body"></tbody>
           </table>
+
+          <div class="drop-line" id="drop-line" hidden aria-hidden="true"></div>
 
           <div class="empty" id="empty" hidden>
             <p class="empty-title" id="empty-title">没有内容</p>
@@ -311,6 +314,7 @@
         <dt><kbd>Ctrl</kbd><kbd>P</kbd></dt><dd>打印报价单</dd>
         <dt><kbd>Ctrl</kbd><kbd>S</kbd></dt><dd>导出 Excel</dd>
         <dt><kbd>双击</kbd></dt><dd>编辑该行报价</dd>
+        <dt><kbd>拖动</kbd></dt><dd>调整报价顺序（也可聚焦行首手柄后按 <kbd>↑</kbd><kbd>↓</kbd>）</dd>
       </dl>
       <p class="dialog-hint">所有修改会自动保存，关掉应用也不会丢。</p>
       <div class="dialog-actions">

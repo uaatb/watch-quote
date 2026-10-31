@@ -15,7 +15,7 @@
 ```bash
 npm start                    # 开发运行
 npm run preview              # 浏览器预览（假数据，不写本地文件）
-npm run selftest             # 界面自检：47 条断言（含坏数据/连点/撤销/性能/缩放）
+npm run selftest             # 界面自检：68 条断言（含坏数据/连点/撤销/拖动排序/性能/缩放）
 npm run dist                 # 只打包不发布（输出 dist/）
 bash scripts/release.sh      # 发布新版本（版本号自动+1 → 打包 → 传 GitHub Release → 提交推送）
 ```
@@ -53,6 +53,9 @@ bash scripts/release.sh      # 发布新版本（版本号自动+1 → 打包 �
 
 同一型号同一维修项目可按颜色存多条不同价（color 为空 = 不区分颜色）。
 
+条目的显示顺序 = `items` 数组顺序（**没有** order 字段）：界面上拖动排序就是重排这个数组，
+导出 Excel 也按这个顺序；要改排序逻辑时以数组为准，别再引入第二套序号。
+
 ## 本机踩坑记录（少走弯路）
 
 - **Electron 不能从「中文路径的 electron.exe」启动**：会瞬间退出（0x80000003），窗口根本不出现。项目放在 `E:\hrae报价\` 下，所以直接跑 `node_modules\electron\dist\electron.exe` 必失败；`npm start` 已改为走 `scripts/dev-launch.js`——检测到中文路径就把 Electron 运行时一次性复制到 `%LOCALAPPDATA%\WatchQuoteDev\electron`（纯英文）再从那里启动。双击 `dev.bat` 等价。**不要**再直接调 electron.exe 或改回裸 `electron .`
@@ -66,5 +69,6 @@ bash scripts/release.sh      # 发布新版本（版本号自动+1 → 打包 �
 - **界面品牌名是英文** `Watch Repair Quote`，但 `package.json` 的 `productName` 必须保持 `手表维修报价`——它决定 `%APPDATA%\手表维修报价` 数据目录和安装包名，改了会丢用户数据
 - **UI 风格**：Ollama 设计语言——纯白画布 `#ffffff`、纯黑主操作、可交互元素一律胶囊（9999px）、卡片 12px + 1px 发丝线、零阴影、只有一处深色面（抽屉合计区）。完整规范见 `docs/UI-REDESIGN.md`，不要引入第二套颜色（唯一的蓝是焦点环）或第二种按钮形状
 - **界面怎么验**：改完 UI 先 `npm run selftest`（必须 0 failed），再 `npm run preview` 点一遍主要路径，最后 `npm start` 在真应用里确认；对照 `docs/体验清单.md` 逐条过。新加交互时同步往 `tests/cases.js` 里补断言
+- **拖动排序的边界**：维修项目拖动用的是 Pointer Events（不是 HTML5 draggable），只有「选中型号 + 没搜索 + 没按表头排序」时才给手柄——搜索结果跨型号、表头排序的显示顺序都不是数组顺序，允许拖会改错数据。拖动阈值 5px（低于此按普通点击处理），落回原位不算改动；松手后浏览器补的那次 click 要吞掉，否则会顺带弹出编辑框
 - **界面对不上就先截图核对**：不想反复开 Electron 时，可以用 Edge 无头模式渲染 `renderer/index.html` 截图验证：注入一个假的 `window.api`（返回内置数据）后 `msedge --headless=new --screenshot=out.png --window-size=1230,790`，比盲改靠谱（这也是本次改版的主要验证手段）
 - 无代码签名：安装时会弹 SmartScreen 警告，属正常

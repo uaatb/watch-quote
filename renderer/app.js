@@ -12,6 +12,7 @@ const ICON_EDIT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" st
 const ICON_DEL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 4.8h9.2M6.4 4.8V3.4h3.2v1.4M4.6 4.8l.5 7.6h5.8l.5-7.6"/></svg>';
 const ICON_X = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4.5 4.5 11.5 11.5 M11.5 4.5 4.5 11.5"/></svg>';
 const ICON_CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 8.4l3 3L12.6 5"/></svg>';
+const ICON_GRIP = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="6" cy="4" r="1.15"/><circle cx="10" cy="4" r="1.15"/><circle cx="6" cy="8" r="1.15"/><circle cx="10" cy="8" r="1.15"/><circle cx="6" cy="12" r="1.15"/><circle cx="10" cy="12" r="1.15"/></svg>';
 
 /* ---------- 状态 ---------- */
 const state = {
@@ -227,6 +228,10 @@ function renderHead() {
   const shown = visibleItems(m).length;
   const parts = ['<em>' + m.items.length + '</em> 条报价'];
   if (shown !== m.items.length) parts.push('筛选出 <em>' + shown + '</em> 条');
+  if (m.items.length > 1 && !state.sort.key) parts.push('拖动最左侧的手柄可调整顺序');
+  if (m.items.length > 1 && state.sort.key) {
+    parts.push('按' + (state.sort.key === 'price' ? '价格' : '项目') + '排序中 · 取消排序后可拖动');
+  }
   if (m.items.length) parts.push('点任一行即可修改');
   $('head-meta').innerHTML = parts.join('<span class="m-dot"></span>');
 }
@@ -341,6 +346,7 @@ function renderGrid() {
   const grid = $('grid');
   const body = $('grid-body');
   const rows = currentRows();
+  const reorderable = canReorder();
 
   grid.classList.toggle('mode-model', !s);
   grid.classList.toggle('mode-search', !!s);
@@ -354,7 +360,12 @@ function renderGrid() {
     tr.dataset.itemId = q.id;
     tr.className = (inCart ? 'is-in-cart ' : '') + (selected ? 'is-selected' : '');
 
-    let html = '<td class="c-check"><input type="checkbox" ' + (inCart ? 'checked' : '') + ' aria-label="加入报价单"></td>';
+    let html = '<td class="c-drag">'
+      + (reorderable
+        ? '<button type="button" class="drag-handle" aria-label="拖动调整顺序" title="按住拖动，把这条报价移到别的位置（也可聚焦后用 ↑ ↓ 微调）">' + ICON_GRIP + '</button>'
+        : '')
+      + '</td>'
+      + '<td class="c-check"><input type="checkbox" ' + (inCart ? 'checked' : '') + ' aria-label="加入报价单"></td>';
     if (s) html += '<td class="cell-model">' + esc(m.name) + '</td>';
     html += '<td class="cell-item">' + esc(q.repair_item) + (q.color ? colorHtml(q.color) : '') + '</td>';
     html += '<td class="c-price">' + priceHtml(q.price) + '</td>';
@@ -419,6 +430,207 @@ function renderCheckAll(rows) {
   const picked = rows.filter(({ m, q }) => state.cart.some((r) => r.modelId === m.id && r.itemId === q.id)).length;
   all.checked = picked === rows.length;
   all.indeterminate = picked > 0 && picked < rows.length;
+}
+
+/* ---------- 拖动排序 ----------
+   显示顺序就是 model.items 的数组顺序。只有「选中了型号 + 没在搜索 + 没按表头排序」
+   时才允许拖动：搜索结果跨型号、表头排序看到的也不是真实顺序，硬拖会改错数据。 */
+const drag = {
+  pending: false,
+  active: false,
+  pointerId: null,
+  row: null,
+  itemId: null,
+  fromIndex: -1,
+  toIndex: -1,
+  startY: 0,
+  lastY: 0,
+  raf: 0
+};
+let suppressClickItemId = null;
+
+function canReorder() {
+  return !query() && !state.sort.key && !!findModel(state.selectedModelId);
+}
+
+function gridRows() {
+  return Array.from($('grid-body').querySelectorAll('tr'));
+}
+
+/* 指针落在第几行之前：0 = 最上面，rows.length = 最下面 */
+function dropIndexAt(clientY) {
+  const rows = gridRows();
+  const wrapTop = $('table-wrap').getBoundingClientRect().top;
+  const y = Math.max(clientY, wrapTop + 34); // 表头是 sticky 的，指针压在表头上时按第 0 行算
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i].getBoundingClientRect();
+    if (y < r.top + r.height / 2) return i;
+  }
+  return rows.length;
+}
+
+function paintDropLine() {
+  const line = $('drop-line');
+  const rows = gridRows();
+  if (!rows.length) { line.hidden = true; return; }
+  const wrap = $('table-wrap');
+  const wrapTop = wrap.getBoundingClientRect().top;
+  const y = drag.toIndex < rows.length
+    ? rows[drag.toIndex].getBoundingClientRect().top
+    : rows[rows.length - 1].getBoundingClientRect().bottom;
+  line.style.top = Math.round(y - wrapTop + wrap.scrollTop) + 'px';
+  line.hidden = false;
+}
+
+/* 拖到列表上下边缘时自动滚动（几百行的型号也不用先滚再拖） */
+function dragAutoScroll() {
+  if (!drag.active) return;
+  const wrap = $('table-wrap');
+  const r = wrap.getBoundingClientRect();
+  const edge = 42;
+  const max = 18;
+  let dy = 0;
+  if (drag.lastY < r.top + edge) dy = -Math.ceil(((r.top + edge) - drag.lastY) / edge * max);
+  else if (drag.lastY > r.bottom - edge) dy = Math.ceil((drag.lastY - (r.bottom - edge)) / edge * max);
+  if (dy) {
+    const before = wrap.scrollTop;
+    wrap.scrollTop = before + dy;
+    if (wrap.scrollTop !== before) {
+      drag.toIndex = dropIndexAt(drag.lastY);
+      paintDropLine();
+    }
+  }
+  drag.raf = requestAnimationFrame(dragAutoScroll);
+}
+
+function activateDrag() {
+  drag.active = true;
+  drag.row.classList.add('is-dragging');
+  document.body.classList.add('is-dragging');
+  const sel = window.getSelection && window.getSelection();
+  if (sel && sel.removeAllRanges) sel.removeAllRanges();
+  drag.toIndex = drag.fromIndex;
+  paintDropLine();
+  drag.raf = requestAnimationFrame(dragAutoScroll);
+  try { drag.row.setPointerCapture(drag.pointerId); } catch (e) { /* 合成指针事件没有捕获，忽略 */ }
+}
+
+function endDrag() {
+  cancelAnimationFrame(drag.raf);
+  if (drag.row) {
+    drag.row.classList.remove('is-dragging');
+    try { drag.row.releasePointerCapture(drag.pointerId); } catch (e) { /* ignore */ }
+  }
+  document.body.classList.remove('is-dragging');
+  $('drop-line').hidden = true;
+  document.removeEventListener('pointermove', onDragMove);
+  document.removeEventListener('pointerup', onDragUp);
+  document.removeEventListener('pointercancel', cancelDrag);
+  drag.pending = false;
+  drag.active = false;
+  drag.pointerId = null;
+  drag.row = null;
+  drag.itemId = null;
+  drag.fromIndex = -1;
+  drag.toIndex = -1;
+  drag.raf = 0;
+}
+
+function cancelDrag() {
+  if (drag.pending || drag.active) endDrag();
+}
+
+function onDragDown(e) {
+  if (e.button !== 0 || e.isPrimary === false) return;
+  if (!canReorder()) return;
+  const tr = e.target.closest && e.target.closest('tr');
+  if (!tr || !tr.dataset.itemId) return;
+  if (e.target.closest('input, textarea, select, a, label')) return;
+  const btn = e.target.closest('button');
+  if (btn && !btn.classList.contains('drag-handle')) return; // 行内其它按钮保持原行为
+
+  drag.pending = true;
+  drag.active = false;
+  drag.pointerId = e.pointerId;
+  drag.row = tr;
+  drag.itemId = tr.dataset.itemId;
+  drag.fromIndex = gridRows().indexOf(tr);
+  drag.toIndex = drag.fromIndex;
+  drag.startY = e.clientY;
+  drag.lastY = e.clientY;
+  document.addEventListener('pointermove', onDragMove);
+  document.addEventListener('pointerup', onDragUp);
+  document.addEventListener('pointercancel', cancelDrag);
+}
+
+function onDragMove(e) {
+  if (!drag.pending || e.pointerId !== drag.pointerId) return;
+  drag.lastY = e.clientY;
+  if (!drag.active) {
+    if (Math.abs(e.clientY - drag.startY) < 5) return; // 点一下（不改顺序）不抢
+    activateDrag();
+  }
+  drag.toIndex = dropIndexAt(e.clientY);
+  paintDropLine();
+}
+
+function onDragUp(e) {
+  if (!drag.pending || e.pointerId !== drag.pointerId) return;
+  const active = drag.active;
+  const from = drag.fromIndex;
+  const to = drag.toIndex;
+  const itemId = drag.itemId;
+  const travelled = Math.abs(drag.lastY - drag.startY);
+  endDrag();
+  if (!active) return;
+
+  const moved = to !== from && to !== from + 1; // false = 落回原位
+  // 松开鼠标后浏览器还会补一个 click：只有真挪了位置（或明显拖了一段）才吞掉，
+  // 否则手抖几像素的点击会被当成拖动，点不开编辑弹窗。
+  if (moved || travelled > 24) {
+    suppressClickItemId = itemId;
+    setTimeout(() => { if (suppressClickItemId === itemId) suppressClickItemId = null; }, 0);
+  }
+  if (!moved) return;
+  moveItemTo(itemId, to > from ? to - 1 : to);
+}
+
+/* 把某条报价移到 items 的第 to 个位置（0 起），可撤销 */
+function moveItemTo(itemId, to) {
+  const m = findModel(state.selectedModelId);
+  if (!m) return;
+  const from = m.items.findIndex((q) => q.id === itemId);
+  if (from === -1) return;
+  const target = Math.max(0, Math.min(m.items.length - 1, to));
+  if (target === from) return;
+  const item = m.items[from];
+  withUndo('已调整「' + item.repair_item + '」的顺序', () => {
+    m.items.splice(from, 1);
+    m.items.splice(target, 0, item);
+    state.flashItemId = item.id;
+  });
+}
+
+/* 手柄获得焦点后，↑ ↓ 一行一行挪（不用鼠标也能排序） */
+function onDragHandleKey(e) {
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  if (!e.target.closest || !e.target.closest('.drag-handle')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (!canReorder()) return;
+  const tr = e.target.closest('tr');
+  const m = findModel(state.selectedModelId);
+  if (!tr || !m) return;
+  const itemId = tr.dataset.itemId;
+  const from = m.items.findIndex((q) => q.id === itemId);
+  if (from === -1) return;
+  const target = from + (e.key === 'ArrowUp' ? -1 : 1);
+  if (target < 0 || target >= m.items.length) return;
+  moveItemTo(itemId, target);
+  setTimeout(() => {
+    const again = document.querySelector('#grid-body tr[data-item-id="' + itemId + '"] .drag-handle');
+    if (again) again.focus();
+  }, 0);
 }
 
 function renderStatus() {
@@ -1238,9 +1450,18 @@ function bindEvents() {
 
   // 表格：点击选择 / 勾选加入 / 行操作
   const body = $('grid-body');
+  body.addEventListener('pointerdown', onDragDown);
+  body.addEventListener('keydown', onDragHandleKey);
+
   body.addEventListener('click', (e) => {
     const tr = e.target.closest('tr');
     if (!tr) return;
+    if (e.target.closest('.drag-handle')) return;
+    if (suppressClickItemId) {
+      const justMoved = suppressClickItemId;
+      suppressClickItemId = null;
+      if (tr.dataset.itemId === justMoved) return;
+    }
     const m = findModel(tr.dataset.modelId);
     const q = m && findItem(m, tr.dataset.itemId);
     if (!m || !q) return;
@@ -1264,6 +1485,7 @@ function bindEvents() {
   });
 
   body.addEventListener('dblclick', (e) => {
+    if (e.target.closest('.drag-handle')) return;
     const tr = e.target.closest('tr');
     if (!tr) return;
     const m = findModel(tr.dataset.modelId);
@@ -1335,7 +1557,13 @@ function bindEvents() {
   $('empty-action').addEventListener('click', clearSearch);
 
   // 键盘
+  window.addEventListener('blur', () => { if (drag.active) cancelDrag(); });
+
   document.addEventListener('keydown', (e) => {
+    if (drag.active) {
+      if (e.key === 'Escape') { cancelDrag(); e.preventDefault(); return; }
+      return; // 拖动过程中不响应其它快捷键
+    }
     const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     if (e.key === '/' && !inField) {
       e.preventDefault();
