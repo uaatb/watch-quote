@@ -14,6 +14,8 @@
 
 ```bash
 npm start                    # 开发运行
+npm run preview              # 浏览器预览（假数据，不写本地文件）
+npm run selftest             # 界面自检：47 条断言（含坏数据/连点/撤销/性能/缩放）
 npm run dist                 # 只打包不发布（输出 dist/）
 bash scripts/release.sh      # 发布新版本（版本号自动+1 → 打包 → 传 GitHub Release → 提交推送）
 ```
@@ -53,10 +55,16 @@ bash scripts/release.sh      # 发布新版本（版本号自动+1 → 打包 �
 
 ## 本机踩坑记录（少走弯路）
 
+- **Electron 不能从「中文路径的 electron.exe」启动**：会瞬间退出（0x80000003），窗口根本不出现。项目放在 `E:\hrae报价\` 下，所以直接跑 `node_modules\electron\dist\electron.exe` 必失败；`npm start` 已改为走 `scripts/dev-launch.js`——检测到中文路径就把 Electron 运行时一次性复制到 `%LOCALAPPDATA%\WatchQuoteDev\electron`（纯英文）再从那里启动。双击 `dev.bat` 等价。**不要**再直接调 electron.exe 或改回裸 `electron .`
 - **Chromium 的 number input 对程序化键盘输入不生效**：表单数字字段一律用 `type="text" + inputmode`
 - **npm 安装用国内镜像**：`--registry=https://registry.npmmirror.com`，Electron 二进制加 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`
 - **github.com 主域名间歇性连不上**（国内网络）：`git push` 失败就重试；应用的更新链路走 api.github.com + objects.githubusercontent.com，不受影响
 - **这台机器 LOCALAPPDATA 在 D 盘**：应用装在 `D:\Users\Administrator\AppData\Local\Programs\watch-quote\`
 - **中文路径经 Git Bash 传参会乱码**：操作中文文件名的 exe/路径时用 PowerShell
-- **UI 风格**：Windows 记事本式简洁（白底、细边框、Segoe UI），不要加重装饰和深色主题
+- **数据坏了也不能白屏**：`renderer/app.js` 的 `normalizeData()` 会把任意形状的数据压成可用结构（补 id、补类型、去重复），并在界面上提示「已自动修复」；改数据层时务必跑 `npm run selftest` 的 J 组
+- **只允许单实例**：`main.js` 用了 `requestSingleInstanceLock()`，第二个进程会退出并把已有窗口拉到前面——两个窗口同时写同一份 json 会互相覆盖
+- **界面品牌名是英文** `Watch Repair Quote`，但 `package.json` 的 `productName` 必须保持 `手表维修报价`——它决定 `%APPDATA%\手表维修报价` 数据目录和安装包名，改了会丢用户数据
+- **UI 风格**：Ollama 设计语言——纯白画布 `#ffffff`、纯黑主操作、可交互元素一律胶囊（9999px）、卡片 12px + 1px 发丝线、零阴影、只有一处深色面（抽屉合计区）。完整规范见 `docs/UI-REDESIGN.md`，不要引入第二套颜色（唯一的蓝是焦点环）或第二种按钮形状
+- **界面怎么验**：改完 UI 先 `npm run selftest`（必须 0 failed），再 `npm run preview` 点一遍主要路径，最后 `npm start` 在真应用里确认；对照 `docs/体验清单.md` 逐条过。新加交互时同步往 `tests/cases.js` 里补断言
+- **界面对不上就先截图核对**：不想反复开 Electron 时，可以用 Edge 无头模式渲染 `renderer/index.html` 截图验证：注入一个假的 `window.api`（返回内置数据）后 `msedge --headless=new --screenshot=out.png --window-size=1230,790`，比盲改靠谱（这也是本次改版的主要验证手段）
 - 无代码签名：安装时会弹 SmartScreen 警告，属正常

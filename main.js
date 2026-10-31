@@ -1,4 +1,14 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+const electron = require('electron');
+
+// 如果 ELECTRON_RUN_AS_NODE 被设置，Electron 会退化成 Node 进程（没有 app/window），
+// 结果就是"只有命令行、没有窗口"。这里给一句人话，而不是抛 TypeError。
+if (!electron || !electron.app) {
+  console.error('[Watch Repair Quote] Electron 没有以桌面模式启动。');
+  console.error('请双击项目根目录的 dev.bat，或在普通命令行里运行 npm start。');
+  process.exit(1);
+}
+
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = electron;
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -10,13 +20,13 @@ let mainWindow = null;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1180,
-    height: 780,
-    minWidth: 900,
-    minHeight: 600,
+    width: 1240,
+    height: 820,
+    minWidth: 1000,
+    minHeight: 640,
     icon: path.join(__dirname, 'build', 'icon.ico'),
     autoHideMenuBar: false,
-    backgroundColor: '#f6f6f6',
+    backgroundColor: '#faf9f5',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -361,13 +371,28 @@ function registerIpc() {
   ipcMain.handle('shell:openPath', (_e, p) => shell.openPath(p));
 }
 
-app.whenReady().then(() => {
-  registerIpc();
-  buildMenu();
-  createWindow();
-  setupUpdater();
-  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
-});
+// 单实例锁：两个窗口同时改同一份数据文件会互相覆盖（后写的赢），
+// 所以第二次启动只把已有窗口拉到前面，不再开新进程。
+const gotSingleInstance = app.requestSingleInstanceLock();
+
+if (!gotSingleInstance) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+
+  app.whenReady().then(() => {
+    registerIpc();
+    buildMenu();
+    createWindow();
+    setupUpdater();
+    app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+  });
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
