@@ -58,6 +58,20 @@ function saveData(data) {
 
 /* ---------- Excel 导入导出 ---------- */
 
+/* 导出顺序跟界面左侧型号库一致：先按系列（categories 的顺序），再按型号 order。
+   之前直接按 models 数组顺序导，后加的老系列型号会孤零零排在表格最后。 */
+function modelsForExport(data) {
+  const cats = Array.isArray(data.categories) ? data.categories : [];
+  const catIndex = (c) => {
+    const i = cats.indexOf(c);
+    return i === -1 ? 99 : i;
+  };
+  return (data.models || []).slice().sort((a, b) => {
+    const d = catIndex(a.category) - catIndex(b.category);
+    return d !== 0 ? d : (a.order || 0) - (b.order || 0);
+  });
+}
+
 async function exportExcel(data, win) {
   const ExcelJS = require('exceljs');
   const defaultName = `手表维修报价_${new Date().toISOString().slice(0, 10)}.xlsx`;
@@ -69,22 +83,70 @@ async function exportExcel(data, win) {
   if (canceled || !filePath) return { ok: false, canceled: true };
 
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet('报价');
+  wb.creator = 'Watch Repair Quote';
+  wb.lastModifiedBy = 'Watch Repair Quote';
+  wb.created = new Date();
+  wb.modified = new Date();
+
+  // 显式给 A4 / 横向 / 96dpi / 冻结首行：ExcelJS 默认会写 horizontalDpi=4294967295，
+  // 且工作簿里没有 sheetViews；这两个默认值在部分 Excel / WPS 版本上不够保险，写死更稳。
+  const ws = wb.addWorksheet('报价', {
+    views: [{ state: 'frozen', ySplit: 1 }],
+    pageSetup: {
+      paperSize: 9,
+      orientation: 'landscape',
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+      horizontalDpi: 96,
+      verticalDpi: 96,
+      margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 }
+    }
+  });
+
   ws.columns = [
-    { header: '分类', key: 'category', width: 16 },
+    { header: '分类', key: 'category', width: 20 },
     { header: '型号', key: 'model', width: 24 },
-    { header: '维修项目', key: 'item', width: 24 },
+    { header: '维修项目', key: 'item', width: 28 },
     { header: '颜色', key: 'color', width: 12 },
-    { header: '价格(元)', key: 'price', width: 12 },
-    { header: '备注', key: 'remark', width: 36 }
+    { header: '价格(元)', key: 'price', width: 11 },
+    { header: '备注', key: 'remark', width: 44 }
   ];
-  ws.getRow(1).font = { bold: true };
+
+  // 表头：粗体 + 浅灰底 + 一条黑发丝线（跟界面同一套视觉）
+  const header = ws.getRow(1);
+  header.height = 22;
+  header.eachCell((cell) => {
+    cell.font = { bold: true, size: 11, color: { argb: 'FF000000' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
+    cell.alignment = { vertical: 'middle', horizontal: 'left' };
+    cell.border = { bottom: { style: 'thin', color: { argb: 'FF171717' } } };
+  });
+
   let count = 0;
-  for (const m of data.models) {
+  for (const m of modelsForExport(data)) {
     for (const q of m.items) {
-      ws.addRow({ category: m.category, model: m.name, item: q.repair_item, color: q.color, price: q.price, remark: q.remark });
+      // 空值写 null，不写空字符串：ExcelJS 会把空串塞进 sharedStrings，
+      // 生成 <si><t></t></si>，一些 Excel / WPS 版本会因此提示修复。
+      const row = ws.addRow({
+        category: m.category || '',
+        model: m.name || '',
+        item: q.repair_item || '',
+        color: q.color || null,
+        price: Number(q.price) || 0,
+        remark: q.remark || null
+      });
+      row.getCell(5).numFmt = '#,##0.##';
+      row.getCell(5).alignment = { horizontal: 'right' };
       count++;
     }
+  }
+
+  // 正文：浅灰发丝线 + 价格右对齐
+  for (let r = 2; r <= ws.rowCount; r++) {
+    ws.getRow(r).eachCell({ includeEmpty: false }, (cell) => {
+      cell.border = { bottom: { style: 'thin', color: { argb: 'FFE5E5E5' } } };
+    });
   }
   await wb.xlsx.writeFile(filePath);
   return { ok: true, filePath, dir: path.dirname(filePath), count };
