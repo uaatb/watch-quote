@@ -692,7 +692,7 @@ input[type="checkbox"] { accent-color: #000; }
 .grid.mode-search .c-model { width: 146px; }
 .grid.mode-search .c-item { width: 230px; }
 
-.grid tbody tr { transition: background .1s var(--ease); }
+.grid tbody tr { transition: background .1s var(--ease), transform .18s var(--ease); }
 .grid tbody tr:hover { background: var(--soft); }
 .grid tbody tr.is-selected { background: var(--soft); }
 .grid tbody tr.is-flash { animation: row-flash 1.5s var(--ease); }
@@ -705,6 +705,7 @@ input[type="checkbox"] { accent-color: #000; }
   height: 40px;
   padding: 0 14px;
   border-bottom: 1px solid var(--hairline);
+  transition: opacity .12s var(--ease);
   font-size: 12.5px;
   color: var(--charcoal);
   vertical-align: middle;
@@ -748,21 +749,29 @@ input[type="checkbox"] { accent-color: #000; }
 .grid tbody tr.is-selected .drag-handle,
 .drag-handle:focus-visible { opacity: 1; }
 .drag-handle:hover { color: var(--ink); background: var(--tint); }
-.grid tbody tr.is-dragging td { background: var(--tint); color: var(--mute); }
+
+/* 被按住的行：抬起来（白底 + 上下发丝线），1:1 跟手，不加过渡 */
+.grid tbody tr.is-dragging {
+  position: relative;
+  z-index: 1; /* 压在让位的行上面，但低于 sticky 表头的 z-index:2 */
+  transition: background .12s var(--ease);
+  will-change: transform;
+}
+.grid tbody tr.is-dragging td {
+  position: relative;
+  z-index: 1;
+  background: var(--canvas);
+  box-shadow: inset 0 1px 0 var(--hairline-strong), inset 0 -1px 0 var(--hairline-strong);
+}
+.grid tbody tr.is-dragging td:first-child {
+  box-shadow: inset 0 1px 0 var(--hairline-strong), inset 0 -1px 0 var(--hairline-strong);
+}
+/* 被卡片压住的那一行淡出，避免半截文字从卡片下沿露出来 */
+.grid tbody tr.is-under-drag td { opacity: .4; }
 .grid tbody tr.is-dragging .drag-handle { opacity: 1; color: var(--ink); }
 
 body.is-dragging,
 body.is-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
-
-.drop-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 0;
-  border-top: 2px solid var(--ink);
-  pointer-events: none;
-  z-index: 1;
-}
 
 .price {
   font-family: var(--mono);

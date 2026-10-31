@@ -174,7 +174,7 @@
     ok('J 200% 缩放不横向溢出', document.body.scrollWidth <= window.innerWidth + 2, document.body.scrollWidth + '/' + window.innerWidth);
     document.documentElement.style.zoom = '';
 
-    // K 拖动排序：维修项目顺序 = items 数组顺序
+    // K 拖动排序：维修项目顺序 = items 数组顺序，拖起来要跟手、让位要顺滑
     const km = state.data.models.slice().sort((a, b) => b.items.length - a.items.length)[0];
     const kmId = km.id;
     const kOrig = km.items.map((q) => q.id);
@@ -188,6 +188,10 @@
     renderAll(); await sleep(150);
 
     const kRows = () => $$('#grid-body tr');
+    const kTranslateY = (el) => {
+      const m = /matrix\(1, 0, 0, 1, 0, (-?[\d.]+)\)/.exec(getComputedStyle(el).transform);
+      return m ? Number(m[1]) : 0;
+    };
     const kPointer = (type, el, y) => el.dispatchEvent(new PointerEvent(type, {
       bubbles: true, cancelable: true, clientX: 40, clientY: y,
       pointerId: 1, pointerType: 'mouse', isPrimary: true,
@@ -198,56 +202,66 @@
     ok('K2 手柄有可读名称', !!kRows()[0].querySelector('.drag-handle').getAttribute('aria-label'));
     ok('K3 表头提示可拖动排序', $('#head-meta').textContent.indexOf('拖动最左侧的手柄') >= 0, $('#head-meta').textContent.slice(0, 40));
 
+    // 按住「维修项目」单元格直接拖（不限于手柄）：行要 1:1 跟手，其它行要让位
     const kRow0 = kRows()[0];
+    const kRect0 = kRow0.getBoundingClientRect();
     const kRect2 = kRows()[2].getBoundingClientRect();
     const kFirstId = kRow0.dataset.itemId;
-    kPointer('pointerdown', kRow0.querySelector('.drag-handle'), kRow0.getBoundingClientRect().top + 8);
-    kPointer('pointermove', document, kRect2.top + kRect2.height * 0.8);
+    const kStartY = kRect0.top + 8;
+    const kDropY = kRect2.top + kRect2.height * 0.8;
+    kPointer('pointerdown', kRow0.querySelector('.cell-item'), kStartY);
+    kPointer('pointermove', document, kDropY);
     await sleep(60);
-    ok('K4 拖动中显示插入线并标记该行', !$('#drop-line').hidden && kRows()[0].classList.contains('is-dragging'), 'line top=' + $('#drop-line').style.top);
-    kPointer('pointerup', document, kRect2.top + kRect2.height * 0.8);
+    ok('K4 按住行内任意位置即可拖动', kRows()[0].classList.contains('is-dragging') && document.body.classList.contains('is-dragging'));
+    ok('K5 被拖的行跟着指针走', Math.abs(kTranslateY(kRows()[0]) - (kDropY - kStartY)) < 1.5, 'translateY=' + kTranslateY(kRows()[0]));
+    ok('K6 被跨过的行滑上去让位', /-40px/.test(kRows()[1].style.transform) && /-40px/.test(kRows()[2].style.transform) && kRows()[3].style.transform === '', kRows()[1].style.transform + ' | ' + kRows()[2].style.transform);
+    ok('K7 让位带过渡而不是硬跳', getComputedStyle(kRows()[1]).transitionProperty.indexOf('transform') >= 0, getComputedStyle(kRows()[1]).transitionProperty);
+
+    kPointer('pointerup', document, kDropY);
     const kMoved = $$('#grid-body tr').find((tr) => tr.dataset.itemId === kFirstId);
     // 真实鼠标松手后浏览器还会补一个 click，这里同步补上，确认不会误开编辑弹窗
     kMoved.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await sleep(120);
     const kIds = kModel().items.map((q) => q.id);
-    ok('K5 拖到第 3 行位置后顺序生效', kIds[2] === kFirstId && kIds[0] !== kFirstId, kIds.slice(0, 4).join(','));
-    ok('K6 拖动后不会误开编辑弹窗', !$('#dlg-item').open);
+    ok('K8 拖到第 3 行位置后顺序生效', kIds[2] === kFirstId && kIds[0] !== kFirstId, kIds.slice(0, 4).join(','));
+    ok('K9 拖动后不会误开编辑弹窗', !$('#dlg-item').open);
     if ($('#dlg-item').open) { $('#dlg-item').querySelector('button[value=cancel]').click(); await sleep(120); }
-    ok('K7 拖动排序带撤销提示', $$('.toast-msg').some((el) => el.textContent.indexOf('顺序') >= 0));
+    ok('K10 拖动排序带撤销提示', $$('.toast-msg').some((el) => el.textContent.indexOf('顺序') >= 0));
+    await sleep(320);
+    ok('K11 落位动画结束后不留内联样式', kRows().every((tr) => tr.style.transform === '' && tr.style.transition === ''));
 
     const kUndo = $$('.toast-action').pop();
     if (kUndo) kUndo.click();
-    await sleep(200);
-    ok('K8 撤销回到拖动前的顺序', kModel().items.map((q) => q.id).join() === kOrig.join());
+    await sleep(320);
+    ok('K12 撤销回到拖动前的顺序', kModel().items.map((q) => q.id).join() === kOrig.join());
 
     const kKbId = kModel().items[0].id;
     const kHandle = document.querySelector('#grid-body tr[data-item-id="' + kKbId + '"] .drag-handle');
     kHandle.focus();
     kHandle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    await sleep(200);
-    ok('K9 手柄上按 ↓ 下移一位', kModel().items[1].id === kKbId);
-    ok('K10 按 ↓ 不会顺带切换左侧型号', state.selectedModelId === kmId);
+    await sleep(320);
+    ok('K13 手柄上按 ↓ 下移一位', kModel().items[1].id === kKbId);
+    ok('K14 按 ↓ 不会顺带切换左侧型号', state.selectedModelId === kmId);
     const kHandle2 = document.querySelector('#grid-body tr[data-item-id="' + kKbId + '"] .drag-handle');
     kHandle2.focus();
     kHandle2.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
-    await sleep(200);
-    ok('K11 手柄上按 ↑ 移回原位', kModel().items[0].id === kKbId);
+    await sleep(320);
+    ok('K15 手柄上按 ↑ 移回原位', kModel().items[0].id === kKbId);
 
     state.sort = { key: 'price', dir: 1 };
     renderAll(); await sleep(120);
-    ok('K12 按价格排序时不给拖动手柄', kRows().length > 0 && kRows().every((tr) => !tr.querySelector('.drag-handle')));
-    ok('K13 排序状态提示需先取消排序', $('#head-meta').textContent.indexOf('取消排序') >= 0, $('#head-meta').textContent.slice(0, 50));
+    ok('K16 按价格排序时不给拖动手柄', kRows().length > 0 && kRows().every((tr) => !tr.querySelector('.drag-handle')));
+    ok('K17 排序状态提示需先取消排序', $('#head-meta').textContent.indexOf('取消排序') >= 0, $('#head-meta').textContent.slice(0, 50));
     state.sort = { key: '', dir: 1 };
     renderAll(); await sleep(120);
-    ok('K14 取消排序后手柄回来', !!kRows()[0].querySelector('.drag-handle'));
+    ok('K18 取消排序后手柄回来', !!kRows()[0].querySelector('.drag-handle'));
 
     const kSearch = document.getElementById('search');
-    kSearch.value = '电池';
+    kSearch.value = '屏幕';
     kSearch.dispatchEvent(new Event('input', { bubbles: true }));
     await sleep(150);
-    ok('K15 搜索结果行里没有拖动手柄', kRows().every((tr) => !tr.querySelector('.drag-handle')));
-    ok('K16 搜索结果里拖动列整列隐藏', getComputedStyle(document.querySelector('#grid .c-drag')).display === 'none');
+    ok('K19 搜索结果行里没有拖动手柄', kRows().length > 0 && kRows().every((tr) => !tr.querySelector('.drag-handle')));
+    ok('K20 搜索结果里拖动列整列隐藏', getComputedStyle(document.querySelector('#grid .c-drag')).display === 'none');
     kSearch.value = '';
     kSearch.dispatchEvent(new Event('input', { bubbles: true }));
     await sleep(150);
@@ -259,31 +273,51 @@
     kPointer('pointermove', document, kR2.top + kR2.height * 0.8);
     await sleep(60);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await sleep(100);
-    ok('K17 Esc 取消拖动且不改顺序', $('#drop-line').hidden && kModel().items.map((q) => q.id).join() === kBeforeEsc);
-    ok('K18 Esc 取消后仍停在表格', !$('#table-panel').hidden && $('#hero').hidden);
+    await sleep(120);
+    ok('K21 Esc 取消拖动且不改顺序', kModel().items.map((q) => q.id).join() === kBeforeEsc);
+    ok('K22 Esc 后行都回到原位、没离开表格', kRows().every((tr) => tr.style.transform === '') && !$('#table-panel').hidden);
     kPointer('pointerup', document, kR2.top + kR2.height * 0.8);
     await sleep(100);
 
     // 松手落回原位不算改动；这种小幅度拖动不该吞掉随后的点击
+    renderAll(); await sleep(80); // 清掉上一轮取消留下的过渡，按干净布局量位置
     const kStable = kModel().items.map((q) => q.id).join();
     const kR0b = kRows()[0];
     const kTop = kR0b.getBoundingClientRect().top;
     kPointer('pointerdown', kR0b.querySelector('.drag-handle'), kTop + 8);
     kPointer('pointermove', document, kTop + 26); // 仍在第一行里，落点 = from + 1
     kPointer('pointerup', document, kTop + 26);
-    await sleep(120);
-    ok('K19 落回原位不改顺序', kModel().items.map((q) => q.id).join() === kStable);
+    await sleep(150);
+    ok('K23 落回原位不改顺序', kModel().items.map((q) => q.id).join() === kStable, 'before=' + kStable.split(',').slice(0, 3) + ' after=' + kModel().items.map((q) => q.id).slice(0, 3));
     kRows()[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await sleep(220);
-    ok('K20 小幅度拖动后仍能点开编辑', $('#dlg-item').open);
+    ok('K24 小幅度拖动后仍能点开编辑', $('#dlg-item').open);
     if ($('#dlg-item').open) { $('#dlg-item').querySelector('button[value=cancel]').click(); await sleep(120); }
 
     const kmFinal = kModel();
     kmFinal.items = JSON.parse(JSON.stringify(kOrigItems));
     state.sort = { key: '', dir: 1 };
     renderAll(); await sleep(100);
-    ok('K21 测试数据已还原', kModel().items.map((q) => q.id).join() === kOrig.join());
+    ok('K25 测试数据已还原', kModel().items.map((q) => q.id).join() === kOrig.join());
+
+    // 往上拖：让位方向相反，也要过一遍
+    const kUpFromId = kModel().items[3].id;
+    const kUpStartY = kRows()[3].getBoundingClientRect().top + 8;
+    const kUpToY = kRows()[1].getBoundingClientRect().top + 10;
+    kPointer('pointerdown', kRows()[3].querySelector('.drag-handle'), kUpStartY);
+    kPointer('pointermove', document, kUpToY);
+    await sleep(60);
+    ok('K26 往上拖时经过的行下移让位', /40px/.test(kRows()[1].style.transform) && /40px/.test(kRows()[2].style.transform), kRows()[1].style.transform + ' | ' + kRows()[2].style.transform);
+    kPointer('pointerup', document, kUpToY);
+    await sleep(200);
+    ok('K27 往上拖后落到第 2 位', kModel().items[1].id === kUpFromId, kModel().items.slice(0, 3).map((q) => q.id).join(','));
+    const kUndo2 = $$('.toast-action').pop();
+    if (kUndo2) kUndo2.click();
+    await sleep(250);
+    const kmEnd = kModel();
+    kmEnd.items = JSON.parse(JSON.stringify(kOrigItems));
+    renderAll(); await sleep(80);
+    ok('K28 收尾后数据仍完整', kModel().items.map((q) => q.id).join() === kOrig.join());
 
     ok('Z 全程无 JS 错误', (window.__errs || []).length === 0, (window.__errs || []).join(' ~ '));
   } catch (e) {

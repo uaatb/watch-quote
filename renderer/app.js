@@ -434,20 +434,31 @@ function renderCheckAll(rows) {
 
 /* ---------- 拖动排序 ----------
    显示顺序就是 model.items 的数组顺序。只有「选中了型号 + 没在搜索 + 没按表头排序」
-   时才允许拖动：搜索结果跨型号、表头排序看到的也不是真实顺序，硬拖会改错数据。 */
+   时才允许拖动：搜索结果跨型号、表头排序看到的也不是真实顺序，硬拖会改错数据。
+
+   手感：被按住的行 1:1 跟手（translate3d，交给合成器），其余行用 transform + 过渡
+   让出位置；松手再做一次 FLIP，让所有行滑到最终位置，而不是「啪」地跳过去。 */
 const drag = {
   pending: false,
   active: false,
   pointerId: null,
   row: null,
   itemId: null,
+  rows: [],
+  tops: [],
+  mids: [],
+  heights: [],
   fromIndex: -1,
   toIndex: -1,
+  rowH: 40,
   startY: 0,
+  startScroll: 0,
   lastY: 0,
-  raf: 0
+  raf: 0,
+  overlap: null
 };
 let suppressClickItemId = null;
+let settleSeq = 0;
 
 function canReorder() {
   return !query() && !state.sort.key && !!findModel(state.selectedModelId);
@@ -457,38 +468,92 @@ function gridRows() {
   return Array.from($('grid-body').querySelectorAll('tr'));
 }
 
-/* 指针落在第几行之前：0 = 最上面，rows.length = 最下面 */
-function dropIndexAt(clientY) {
-  const rows = gridRows();
-  const wrapTop = $('table-wrap').getBoundingClientRect().top;
-  const y = Math.max(clientY, wrapTop + 34); // 表头是 sticky 的，指针压在表头上时按第 0 行算
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i].getBoundingClientRect();
-    if (y < r.top + r.height / 2) return i;
+/* 行的布局位置：getBoundingClientRect 会把进行中的 transform 也算进去，
+   量位置时要减掉，否则上一次落位动画还没停就开始拖，落点会算错一行 */
+function rowStaticTop(el) {
+  const top = el.getBoundingClientRect().top;
+  try {
+    const t = getComputedStyle(el).transform;
+    if (!t || t === 'none') return top;
+    return top - new DOMMatrixReadOnly(t).m42;
+  } catch (e) {
+    return top;
   }
-  return rows.length;
 }
 
-function paintDropLine() {
-  const line = $('drop-line');
-  const rows = gridRows();
-  if (!rows.length) { line.hidden = true; return; }
+/* 指针位置 → 表格内容的纵向坐标（含滚动），这样拖动时滚轮也滚不乱 */
+function wrapContentY(clientY) {
   const wrap = $('table-wrap');
-  const wrapTop = wrap.getBoundingClientRect().top;
-  const y = drag.toIndex < rows.length
-    ? rows[drag.toIndex].getBoundingClientRect().top
-    : rows[rows.length - 1].getBoundingClientRect().bottom;
-  line.style.top = Math.round(y - wrapTop + wrap.scrollTop) + 'px';
-  line.hidden = false;
+  return clientY - wrap.getBoundingClientRect().top + wrap.scrollTop;
 }
 
-/* 拖到列表上下边缘时自动滚动（几百行的型号也不用先滚再拖） */
+/* 目标序号按拖动开始时记下的行位置算：行已经被 transform 挪过，实时 rect 会抖 */
+function dropIndexAt(clientY) {
+  const y = Math.max(wrapContentY(clientY), 34); // 表头是 sticky 的，压在表头上按第一行算
+  let boundary = drag.rows.length;
+  for (let i = 0; i < drag.rows.length; i++) {
+    if (y < drag.mids[i]) { boundary = i; break; }
+  }
+  const f = drag.fromIndex;
+  const t = boundary <= f ? boundary : boundary - 1;
+  return Math.max(0, Math.min(drag.rows.length - 1, t));
+}
+
+/* 第 i 行此刻被让位挪动了多少（0 / -rowH / +rowH） */
+function rowShift(i) {
+  const f = drag.fromIndex;
+  const t = drag.toIndex;
+  if (i === f) return 0;
+  if (t > f && i > f && i <= t) return -drag.rowH;
+  if (t < f && i >= t && i < f) return drag.rowH;
+  return 0;
+}
+
+/* 让位：往下拖，被跨过的行上移一格；往上拖，被跨过的行下移一格 */
+function paintRowOffsets() {
+  drag.rows.forEach((el, i) => {
+    if (i === drag.fromIndex) return;
+    const shift = rowShift(i);
+    const v = shift ? 'translate3d(0,' + shift + 'px,0)' : '';
+    if (el.style.transform !== v) el.style.transform = v;
+  });
+  paintUnderRow();
+}
+
+/* 被拖的行跟手：位移用内容坐标算，拖动中滚动列表也不会跟丢 */
+function paintDragRow(clientY) {
+  if (!drag.row) return;
+  const dy = clientY - drag.startY + ($('table-wrap').scrollTop - drag.startScroll);
+  drag.row.style.transform = 'translate3d(0,' + dy + 'px,0)';
+  paintUnderRow();
+}
+
+/* 卡片正压着哪一行，就让那一行淡出，避免半截文字从卡片下沿露出来。
+   用「行让位之后的位置」算，否则会和看到的画面对不上。 */
+function paintUnderRow() {
+  if (!drag.active || !drag.row) return;
+  const dy = drag.lastY - drag.startY + ($('table-wrap').scrollTop - drag.startScroll);
+  const center = drag.tops[drag.fromIndex] + dy + drag.rowH / 2;
+  let under = null;
+  for (let i = 0; i < drag.rows.length; i++) {
+    if (i === drag.fromIndex) continue;
+    const top = drag.tops[i] + rowShift(i);
+    if (center >= top && center < top + drag.heights[i]) { under = drag.rows[i]; break; }
+  }
+  if (under !== drag.overlap) {
+    if (drag.overlap) drag.overlap.classList.remove('is-under-drag');
+    drag.overlap = under;
+    if (under) under.classList.add('is-under-drag');
+  }
+}
+
+/* 拖到列表上下边缘自动滚动（几百行的型号也不用先滚再拖） */
 function dragAutoScroll() {
   if (!drag.active) return;
   const wrap = $('table-wrap');
   const r = wrap.getBoundingClientRect();
-  const edge = 42;
-  const max = 18;
+  const edge = 48;
+  const max = 16;
   let dy = 0;
   if (drag.lastY < r.top + edge) dy = -Math.ceil(((r.top + edge) - drag.lastY) / edge * max);
   else if (drag.lastY > r.bottom - edge) dy = Math.ceil((drag.lastY - (r.bottom - edge)) / edge * max);
@@ -496,33 +561,59 @@ function dragAutoScroll() {
     const before = wrap.scrollTop;
     wrap.scrollTop = before + dy;
     if (wrap.scrollTop !== before) {
-      drag.toIndex = dropIndexAt(drag.lastY);
-      paintDropLine();
+      paintDragRow(drag.lastY);
+      const t = dropIndexAt(drag.lastY);
+      if (t !== drag.toIndex) { drag.toIndex = t; paintRowOffsets(); }
     }
   }
   drag.raf = requestAnimationFrame(dragAutoScroll);
 }
 
+/* 拖动过程中用滚轮滚动，行也要重新跟手 */
+function onWrapScroll() {
+  if (!drag.active) return;
+  paintDragRow(drag.lastY);
+  const t = dropIndexAt(drag.lastY);
+  if (t !== drag.toIndex) { drag.toIndex = t; paintRowOffsets(); }
+}
+
 function activateDrag() {
+  const wrap = $('table-wrap');
+  const wrapTop = wrap.getBoundingClientRect().top;
+  const scrollTop = wrap.scrollTop;
+  drag.rows = gridRows();
+  drag.tops = drag.rows.map((el) => rowStaticTop(el) - wrapTop + scrollTop);
+  drag.heights = drag.rows.map((el) => el.getBoundingClientRect().height);
+  drag.mids = drag.tops.map((top, i) => top + drag.heights[i] / 2);
+  drag.fromIndex = drag.rows.indexOf(drag.row);
+  drag.rowH = drag.heights[drag.fromIndex] || 40;
+  drag.toIndex = drag.fromIndex;
   drag.active = true;
+  settleSeq += 1; // 上一次落位的收尾动画还没跑完也不碍事
+
   drag.row.classList.add('is-dragging');
   document.body.classList.add('is-dragging');
   const sel = window.getSelection && window.getSelection();
   if (sel && sel.removeAllRanges) sel.removeAllRanges();
-  drag.toIndex = drag.fromIndex;
-  paintDropLine();
+  paintDragRow(drag.lastY);
+  wrap.addEventListener('scroll', onWrapScroll);
   drag.raf = requestAnimationFrame(dragAutoScroll);
   try { drag.row.setPointerCapture(drag.pointerId); } catch (e) { /* 合成指针事件没有捕获，忽略 */ }
 }
 
 function endDrag() {
   cancelAnimationFrame(drag.raf);
-  if (drag.row) {
-    drag.row.classList.remove('is-dragging');
-    try { drag.row.releasePointerCapture(drag.pointerId); } catch (e) { /* ignore */ }
+  $('table-wrap').removeEventListener('scroll', onWrapScroll);
+  const row = drag.row;
+  if (row) {
+    row.classList.remove('is-dragging');
+    row.style.transform = ''; // is-dragging 去掉后回到基础过渡，会自己滑回原位
+    try { row.releasePointerCapture(drag.pointerId); } catch (e) { /* ignore */ }
   }
+  drag.rows.forEach((el) => { if (el !== row) el.style.transform = ''; });
+  if (drag.overlap) drag.overlap.classList.remove('is-under-drag');
+  drag.overlap = null;
   document.body.classList.remove('is-dragging');
-  $('drop-line').hidden = true;
   document.removeEventListener('pointermove', onDragMove);
   document.removeEventListener('pointerup', onDragUp);
   document.removeEventListener('pointercancel', cancelDrag);
@@ -531,6 +622,10 @@ function endDrag() {
   drag.pointerId = null;
   drag.row = null;
   drag.itemId = null;
+  drag.rows = [];
+  drag.tops = [];
+  drag.mids = [];
+  drag.heights = [];
   drag.fromIndex = -1;
   drag.toIndex = -1;
   drag.raf = 0;
@@ -557,6 +652,7 @@ function onDragDown(e) {
   drag.fromIndex = gridRows().indexOf(tr);
   drag.toIndex = drag.fromIndex;
   drag.startY = e.clientY;
+  drag.startScroll = $('table-wrap').scrollTop;
   drag.lastY = e.clientY;
   document.addEventListener('pointermove', onDragMove);
   document.addEventListener('pointerup', onDragUp);
@@ -570,8 +666,9 @@ function onDragMove(e) {
     if (Math.abs(e.clientY - drag.startY) < 5) return; // 点一下（不改顺序）不抢
     activateDrag();
   }
-  drag.toIndex = dropIndexAt(e.clientY);
-  paintDropLine();
+  paintDragRow(e.clientY);
+  const t = dropIndexAt(e.clientY);
+  if (t !== drag.toIndex) { drag.toIndex = t; paintRowOffsets(); }
 }
 
 function onDragUp(e) {
@@ -581,18 +678,59 @@ function onDragUp(e) {
   const to = drag.toIndex;
   const itemId = drag.itemId;
   const travelled = Math.abs(drag.lastY - drag.startY);
+  const oldRects = active ? captureRowRects() : null;
   endDrag();
   if (!active) return;
 
-  const moved = to !== from && to !== from + 1; // false = 落回原位
+  const moved = to !== from;
   // 松开鼠标后浏览器还会补一个 click：只有真挪了位置（或明显拖了一段）才吞掉，
   // 否则手抖几像素的点击会被当成拖动，点不开编辑弹窗。
   if (moved || travelled > 24) {
     suppressClickItemId = itemId;
     setTimeout(() => { if (suppressClickItemId === itemId) suppressClickItemId = null; }, 0);
   }
-  if (!moved) return;
-  moveItemTo(itemId, to > from ? to - 1 : to);
+  if (!moved) return; // 落回原位：刚被 endDrag 清掉的 transform 会自己滑回去
+  moveItemTo(itemId, to);
+  settleRows(oldRects);
+}
+
+/* 记录当前每一行的屏幕位置（含拖动中的 transform），给 FLIP 收尾用 */
+function captureRowRects() {
+  const map = new Map();
+  gridRows().forEach((el) => {
+    const r = el.getBoundingClientRect();
+    map.set(el.dataset.itemId, { top: r.top });
+  });
+  return map;
+}
+
+/* FLIP：重排后先反向位移到原位，再过渡回 0，行就是滑过去的而不是跳过去的 */
+function settleRows(oldRects) {
+  if (!oldRects) return;
+  const rows = gridRows();
+  const moves = [];
+  rows.forEach((el) => {
+    const old = oldRects.get(el.dataset.itemId);
+    if (!old) return;
+    const dy = old.top - el.getBoundingClientRect().top;
+    if (Math.abs(dy) > 0.5) moves.push([el, dy]);
+  });
+  if (!moves.length) return;
+
+  const seq = ++settleSeq;
+  moves.forEach(([el, dy]) => {
+    el.style.transition = 'none';
+    el.style.transform = 'translate3d(0,' + dy + 'px,0)';
+  });
+  void rows[0].offsetHeight; // 强制回流：先把反向位移落到样式里，再交给过渡
+  moves.forEach(([el]) => {
+    el.style.transition = 'transform 220ms cubic-bezier(.2,.7,.2,1)';
+    el.style.transform = '';
+  });
+  setTimeout(() => {
+    if (seq !== settleSeq) return; // 期间又开始了新的拖动/落位，别去动它
+    moves.forEach(([el]) => { el.style.transition = ''; el.style.transform = ''; });
+  }, 320);
 }
 
 /* 把某条报价移到 items 的第 to 个位置（0 起），可撤销 */
@@ -626,7 +764,9 @@ function onDragHandleKey(e) {
   if (from === -1) return;
   const target = from + (e.key === 'ArrowUp' ? -1 : 1);
   if (target < 0 || target >= m.items.length) return;
+  const oldRects = captureRowRects();
   moveItemTo(itemId, target);
+  settleRows(oldRects);
   setTimeout(() => {
     const again = document.querySelector('#grid-body tr[data-item-id="' + itemId + '"] .drag-handle');
     if (again) again.focus();
