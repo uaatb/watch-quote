@@ -82,6 +82,11 @@ async function exportExcel(data, win) {
   });
   if (canceled || !filePath) return { ok: false, canceled: true };
 
+  const FONT_CN = 'Microsoft YaHei';
+  const fontBase = { name: FONT_CN, size: 10.5, color: { argb: 'FF000000' } };
+  const fontMuted = { name: FONT_CN, size: 10.5, color: { argb: 'FF737373' } };
+  const fontPrice = { name: 'Consolas', size: 10.5, color: { argb: 'FF000000' } };
+
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Watch Repair Quote';
   wb.lastModifiedBy = 'Watch Repair Quote';
@@ -117,7 +122,7 @@ async function exportExcel(data, win) {
   const header = ws.getRow(1);
   header.height = 22;
   header.eachCell((cell) => {
-    cell.font = { bold: true, size: 11, color: { argb: 'FF000000' } };
+    cell.font = { name: FONT_CN, bold: true, size: 11, color: { argb: 'FF000000' } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
     cell.alignment = { vertical: 'middle', horizontal: 'left' };
     cell.border = { bottom: { style: 'thin', color: { argb: 'FF171717' } } };
@@ -150,8 +155,14 @@ async function exportExcel(data, win) {
       if (q.color) row.getCell(4).value = q.color;
       row.getCell(5).value = Number(q.price) || 0;
       if (q.remark) row.getCell(6).value = q.remark;
-      row.getCell(5).numFmt = '#,##0.##';
+      // 价格用常规格式（不要 0.##，Excel 会给整数补一个孤零零的小数点），
+      // 数字沿用界面同款等宽字体，颜色和正文一致
+      row.getCell(5).numFmt = 'General';
+      row.getCell(5).font = fontPrice;
       row.getCell(5).alignment = { horizontal: 'right', vertical: 'middle' };
+      row.getCell(3).font = fontBase;
+      row.getCell(4).font = fontMuted;
+      row.getCell(6).font = fontMuted;
       row.getCell(3).alignment = { vertical: 'middle' };
       row.getCell(4).alignment = { vertical: 'middle' };
       row.getCell(6).alignment = { vertical: 'middle' };
@@ -168,8 +179,8 @@ async function exportExcel(data, win) {
     // 合并后的型号贴在块首，和第一条项目对齐，读起来是「这个型号带下面这些项目」
     ws.getRow(start).getCell(1).alignment = { vertical: 'top', horizontal: 'left' };
     ws.getRow(start).getCell(2).alignment = { vertical: 'top', horizontal: 'left' };
-    ws.getRow(start).getCell(1).font = { size: 10.5, color: { argb: 'FF737373' } };
-    ws.getRow(start).getCell(2).font = { bold: true, size: 11, color: { argb: 'FF000000' } };
+    ws.getRow(start).getCell(1).font = fontMuted;
+    ws.getRow(start).getCell(2).font = { name: FONT_CN, bold: true, size: 11, color: { argb: 'FF000000' } };
 
     // 本块每一行的浅灰下边线；块首再加一条稍深的顶线
     for (let r = start; r <= end; r++) {
