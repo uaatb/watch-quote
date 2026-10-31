@@ -16,8 +16,10 @@
   "author": "Kemagic Repair",
   "license": "MIT",
   "scripts": {
-    "start": "electron .",
-    "dist": "electron-builder --win nsis"
+    "start": "node scripts/dev-launch.js",
+    "dist": "electron-builder --win nsis",
+    "preview": "node scripts/preview.js",
+    "selftest": "node tests/selftest.js"
   },
   "devDependencies": {
     "electron": "^33.0.0",
