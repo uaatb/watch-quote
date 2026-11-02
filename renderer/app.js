@@ -90,6 +90,14 @@ function setSaveState(text, cls) {
   $('st-save').className = 'st-save' + (cls ? ' ' + cls : '');
 }
 
+// 改完数据的固定收尾：落盘（300ms 防抖）+ 记住界面状态 + 重绘。
+// 之前这段在 5 个地方各抄了一遍。
+function commit() {
+  persistData();
+  saveUi();
+  renderAll();
+}
+
 function persistData() {
   setSaveState('保存中…', 'is-saving');
   clearTimeout(saveTimer);
@@ -252,10 +260,7 @@ function toggleCategory(cat) {
       // 整棵树收起来，就等于"什么都不看了"——直接回首页
       state.showHero = true;
       state.selectedItemId = null;
-      state.search = '';
-      $('search').value = '';
-      $('search-clear').hidden = true;
-      $('search-box').classList.remove('has-value');
+      resetSearchBox();
       saveUi();
       renderAll();
       return;
@@ -872,11 +877,7 @@ function selectModel(id, opts) {
   const picked = findModel(id);
   state.rootOpen = true;
   if (picked && state.openCats.indexOf(picked.category) === -1) state.openCats.push(picked.category);
-  if (query()) {
-    state.search = '';
-    $('search').value = '';
-    $('search-clear').hidden = true;
-  }
+  if (query()) resetSearchBox();
   if (opts && opts.flashItemId) state.flashItemId = opts.flashItemId;
   saveUi();
   renderAll();
@@ -888,18 +889,22 @@ function goHome() {
   state.showHero = true;
   state.selectedModelId = state.selectedModelId || null;
   state.selectedItemId = null;
-  state.search = '';
-  $('search').value = '';
-  $('search-clear').hidden = true;
-  $('search-box').classList.remove('has-value');
+  resetSearchBox();
   saveUi();
   renderAll();
 }
 
-function clearSearch() {
+// 清搜索框的唯一入口：state、输入框、清除按钮、has-value 类四处一起复位，
+// 漏一处就会出现「搜索已经清空，但框还亮着」。
+function resetSearchBox() {
   state.search = '';
   $('search').value = '';
   $('search-clear').hidden = true;
+  $('search-box').classList.remove('has-value');
+}
+
+function clearSearch() {
+  resetSearchBox();
   saveUi();
   renderAll();
 }
@@ -1203,18 +1208,14 @@ function withUndo(label, fn) {
   const snap = snapshot();
   const cartSnap = JSON.parse(JSON.stringify(state.cart));
   fn();
-  persistData();
-  saveUi();
-  renderAll();
+  commit();
   toast(label, {
     action: '撤销',
     onAction: () => {
       state.data = snap;
       state.cart = cartSnap;
       validateSelection();
-      persistData();
-      saveUi();
-      renderAll();
+      commit();
     }
   });
 }
@@ -1227,9 +1228,7 @@ async function addModel() {
   if (state.data.categories.indexOf(v.category) === -1) state.data.categories.push(v.category);
   state.selectedModelId = m.id;
   state.selectedItemId = null;
-  persistData();
-  saveUi();
-  renderAll();
+  commit();
   toast('已新增型号「' + m.name + '」');
 }
 
@@ -1285,9 +1284,7 @@ async function addItem() {
   });
   state.selectedModelId = target.id;
   state.selectedItemId = null;
-  persistData();
-  saveUi();
-  renderAll();
+  commit();
   toast('已新增报价：' + target.name + ' · ' + v.repair_item);
   if (v.next) addItem();
 }
@@ -1473,27 +1470,29 @@ function buildQuoteHtml() {
     + '</div></body></html>';
 }
 
+// 所有「交给主进程干活」的动作都走这里：取消不打扰、失败一句话、成功把结果交回去。
+// 以前导出 / 导入 / 打印 / PDF 各写一份几乎一样的 try/catch。
+async function runAction(label, run) {
+  try {
+    const r = await run();
+    if (!r || r.canceled) return null;
+    if (r.ok === false) { toast(label + '失败：' + (r.error || '未知错误'), { error: true }); return null; }
+    return r;
+  } catch (e) {
+    toast(label + '失败：' + ((e && e.message) || e), { error: true });
+    return null;
+  }
+}
+
 async function doPrint() {
   if (!cartRows().length) { toast('报价单是空的', { error: true }); return; }
-  try {
-    const r = await window.api.printQuote(buildQuoteHtml());
-    if (r && r.ok === false) toast('打印失败：' + (r.error || '未知错误'), { error: true });
-  } catch (e) {
-    toast('打印失败：' + ((e && e.message) || e), { error: true });
-  }
+  await runAction('打印', () => window.api.printQuote(buildQuoteHtml()));
 }
 
 async function doSavePdf() {
   if (!cartRows().length) { toast('报价单是空的', { error: true }); return; }
-  let r;
-  try {
-    r = await window.api.saveQuotePdf(buildQuoteHtml());
-  } catch (e) {
-    toast('保存失败：' + ((e && e.message) || e), { error: true });
-    return;
-  }
-  if (!r || r.canceled) return;
-  if (!r.ok) { toast('保存失败：' + (r.error || '未知错误'), { error: true }); return; }
+  const r = await runAction('保存', () => window.api.saveQuotePdf(buildQuoteHtml()));
+  if (!r) return;
   toast('PDF 已保存：' + String(r.filePath || '报价单.pdf').split(/[\\/]/).pop(), {
     action: '打开',
     onAction: () => window.api.openPath(r.filePath)
@@ -1539,17 +1538,8 @@ async function doExportExcel() {
   btn.disabled = true;
   btn.textContent = '导出中…';
   try {
-    const r = await window.api.exportExcel(state.data);
-    if (!r || r.canceled) return; // 用户自己在保存框点了取消，不用再提示
-    if (!r.ok) {
-      toast('导出失败：' + (r.error || '未知错误'), { error: true });
-      return;
-    }
-    toast('已导出 ' + r.count + ' 条报价', { action: '打开位置', onAction: () => window.api.openPath(r.dir) });
-  } catch (e) {
-    // 主进程异常以前会变成一个没人处理的 Promise 拒绝，界面上什么都不发生；
-    // 现在至少要把原因说出来，别让用户对着一个没反应的按钮猜。
-    toast('导出失败：' + ((e && e.message) || e), { error: true });
+    const r = await runAction('导出', () => window.api.exportExcel(state.data));
+    if (r) toast('已导出 ' + r.count + ' 条报价', { action: '打开位置', onAction: () => window.api.openPath(r.dir) });
   } finally {
     btn.disabled = false;
     btn.textContent = label;
@@ -1557,17 +1547,8 @@ async function doExportExcel() {
 }
 
 async function doImportExcel() {
-  let r;
-  try {
-    r = await window.api.importExcel();
-  } catch (e) {
-    toast('导入失败：' + ((e && e.message) || e), { error: true });
-    return;
-  }
-  if (!r || !r.ok) {
-    if (r && r.error) toast('导入失败：' + r.error, { error: true });
-    return;
-  }
+  const r = await runAction('导入', () => window.api.importExcel());
+  if (!r) return;
   const count = r.models.reduce((s, m) => s + m.items.length, 0);
   const ok = await confirmDialog({
     title: '用 Excel 替换全部报价？',
@@ -1584,9 +1565,7 @@ async function doImportExcel() {
   state.selectedItemId = null;
   state.cart = [];
   validateSelection();
-  persistData();
-  saveUi();
-  renderAll();
+  commit();
   toast('已导入 ' + r.models.length + ' 个型号、' + count + ' 条报价', {
     action: '撤销',
     onAction: () => { state.data = snap; validateSelection(); persistData(); renderAll(); }
@@ -1717,14 +1696,10 @@ function bindEvents() {
   $('btn-help').addEventListener('click', () => $('dlg-help').showModal());
   $('btn-help-close').addEventListener('click', () => $('dlg-help').close());
   $('btn-data-file').addEventListener('click', async () => {
-    try {
-      const p = await window.api.dataFilePath();
-      const dir = p.replace(/[\\/][^\\/]+$/, '');
-      window.api.openPath(dir);
-      toast('数据文件：' + p);
-    } catch (e) {
-      toast('打不开数据目录：' + ((e && e.message) || e), { error: true });
-    }
+    const p = await runAction('打开数据目录', () => window.api.dataFilePath());
+    if (!p) return;
+    window.api.openPath(p.replace(/[\\/][^\\/]+$/, ''));
+    toast('数据文件：' + p);
   });
   $('btn-export').addEventListener('click', doExportExcel);
   $('btn-import').addEventListener('click', doImportExcel);
@@ -1816,13 +1791,8 @@ async function resetData() {
     okText: '恢复内置数据',
   });
   if (!ok) return;
-  let fresh;
-  try {
-    fresh = await window.api.resetData();
-  } catch (e) {
-    toast('恢复失败：' + ((e && e.message) || e), { error: true });
-    return;
-  }
+  const fresh = await runAction('恢复', () => window.api.resetData());
+  if (!fresh) return;
   state.data = normalizeData(fresh).data;
   state.selectedModelId = null;
   state.selectedItemId = null;

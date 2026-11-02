@@ -13,6 +13,10 @@ const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 
+// 测试钩子：npm run verify:package 用临时 userData 跑打包产物，
+// 不碰 %APPDATA%\手表维修报价 里的真实数据。不设这个变量时行为不变。
+if (process.env.WQ_USER_DATA) app.setPath('userData', path.resolve(process.env.WQ_USER_DATA));
+
 /* ---------- 依赖解析兜底 ---------- */
 /* electron-builder 25 自带的 node-dep-tree 会把「已经提升到顶层、只有一份」的依赖
    误判成版本冲突，打包时塞进 node_modules/<父包>/node_modules/。父包自己 require 得到，
@@ -518,38 +522,16 @@ function registerIpc() {
     return builtin;
   });
   ipcMain.handle('data:filePath', () => USER_DATA_FILE());
-  // 导入导出统一把异常转成 { ok:false, error }：ipcMain.handle 抛出去会变成
-  // 渲染进程里一个没人处理的 Promise 拒绝，界面看上去就是「点了没反应」。
-  ipcMain.handle('excel:export', async (e, data) => {
-    try {
-      return await exportExcel(data || loadData(), BrowserWindow.fromWebContents(e.sender));
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || String(err) };
-    }
-  });
-  ipcMain.handle('excel:import', async (e) => {
-    try {
-      return await importExcel(BrowserWindow.fromWebContents(e.sender));
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || String(err) };
-    }
-  });
-  // 打印/PDF 同样把异常转成 { ok:false, error }，别让它变成渲染进程里
-  // 一个没人处理的拒绝——那样用户只会看到「点了没反应」。
-  ipcMain.handle('quote:print', async (event, html) => {
-    try {
-      return await printQuoteHtml(event, html);
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || String(err) };
-    }
-  });
-  ipcMain.handle('quote:savePdf', async (event, html) => {
-    try {
-      return await saveQuotePdf(event, html);
-    } catch (err) {
-      return { ok: false, error: (err && err.message) || String(err) };
-    }
-  });
+  // 主进程抛异常 → 渲染进程只会看到一个没人处理的拒绝（界面上就是「点了没反应」），
+  // 所以统一在这里兜成 { ok:false, error }，异常处理不用每个 handler 抄一遍。
+  const safe = (fn) => async (event, ...args) => {
+    try { return await fn(event, ...args); }
+    catch (err) { return { ok: false, error: (err && err.message) || String(err) }; }
+  };
+  ipcMain.handle('excel:export', safe((e, data) => exportExcel(data || loadData(), BrowserWindow.fromWebContents(e.sender))));
+  ipcMain.handle('excel:import', safe((e) => importExcel(BrowserWindow.fromWebContents(e.sender))));
+  ipcMain.handle('quote:print', safe(printQuoteHtml));
+  ipcMain.handle('quote:savePdf', safe(saveQuotePdf));
   ipcMain.handle('shell:openPath', (_e, p) => shell.openPath(p));
 }
 

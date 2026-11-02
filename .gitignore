@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.verify-tmp/
 *.log
 update-token.txt
 Thumbs.db
