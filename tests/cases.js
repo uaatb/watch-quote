@@ -319,6 +319,39 @@
     renderAll(); await sleep(80);
     ok('K28 收尾后数据仍完整', kModel().items.map((q) => q.id).join() === kOrig.join());
 
+    // L 导出 Excel：成功 / 失败 / 取消都要有反馈（v1.0.5 点导出是静默失败的）
+    const dropToasts = () => $$('.toast').forEach((el) => el.remove());
+    const lastToast = () => ($$('.toast-msg').pop() || {}).textContent || '';
+    const keepExportApi = window.api.exportExcel;
+    dropToasts();
+
+    window.api.exportExcel = async () => ({ ok: true, count: 7, dir: 'C:/temp' });
+    $('#btn-export').click(); await sleep(220);
+    ok('L1 导出成功有提示和「打开位置」', lastToast().indexOf('已导出 7 条报价') >= 0 && $$('.toast-action').some((b) => b.textContent === '打开位置'), lastToast());
+    ok('L2 导出后按钮恢复可用', !$('#btn-export').disabled && $('#btn-export').textContent === '导出 Excel', $('#btn-export').textContent + ' disabled=' + $('#btn-export').disabled);
+    dropToasts();
+
+    window.api.exportExcel = async () => { throw new Error('boom'); };
+    $('#btn-export').click(); await sleep(220);
+    ok('L3 导出异常有错误提示（不再静默）', /导出失败.*boom/.test(lastToast()), lastToast());
+    ok('L4 导出异常后按钮恢复可用', !$('#btn-export').disabled, String($('#btn-export').disabled));
+    dropToasts();
+
+    window.api.exportExcel = async () => ({ ok: false, canceled: true });
+    $('#btn-export').click(); await sleep(220);
+    ok('L5 用户取消保存框不打扰', $$('.toast').length === 0, 'toast=' + $$('.toast').length);
+
+    let lCalls = 0; let lResolve = null;
+    window.api.exportExcel = () => { lCalls += 1; return new Promise((res) => { lResolve = res; }); };
+    $('#btn-export').click(); await sleep(120);
+    ok('L6 导出中按钮禁用并显示进度', $('#btn-export').disabled && $('#btn-export').textContent === '导出中…', $('#btn-export').textContent);
+    $('#btn-export').click(); await sleep(60);
+    ok('L7 导出中连点只触发一次', lCalls === 1, 'calls=' + lCalls);
+    lResolve({ ok: true, count: 1, dir: 'C:/temp' }); await sleep(200);
+    ok('L8 导出结束后按钮文字还原', $('#btn-export').textContent === '导出 Excel' && !$('#btn-export').disabled, $('#btn-export').textContent);
+    window.api.exportExcel = keepExportApi;
+    dropToasts();
+
     ok('Z 全程无 JS 错误', (window.__errs || []).length === 0, (window.__errs || []).join(' ~ '));
   } catch (e) {
     log.push('THROW ' + ((e && e.stack) || e));

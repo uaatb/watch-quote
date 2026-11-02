@@ -13,6 +13,41 @@ const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 
+/* ---------- 依赖解析兜底 ---------- */
+/* electron-builder 25 自带的 node-dep-tree 会把「已经提升到顶层、只有一份」的依赖
+   误判成版本冲突，打包时塞进 node_modules/<父包>/node_modules/。父包自己 require 得到，
+   别的包从顶层找就抛 Cannot find module——v1.0.5 的安装包里 exceljs 就是这么挂的
+   （call-bind-apply-helpers 被放到了 call-bind/node_modules 下），点「导出 Excel」
+   主进程直接报错，界面上一点反应都没有。
+   这里给 require 加一层兜底：正常解析失败时，再到各二级 node_modules 里找一遍。
+   只在解析失败时才扫目录、才走这条路，正常运行没有额外开销。 */
+(function repairNestedModules() {
+  const Module = require('module');
+  const resolveFilename = Module._resolveFilename;
+  let nestedDirs = null;
+  Module._resolveFilename = function (request) {
+    try {
+      return resolveFilename.apply(this, arguments);
+    } catch (err) {
+      if (!err || err.code !== 'MODULE_NOT_FOUND' || String(request).startsWith('.') || path.isAbsolute(request)) throw err;
+      if (!nestedDirs) {
+        nestedDirs = [];
+        try {
+          const root = path.join(__dirname, 'node_modules');
+          for (const name of fs.readdirSync(root)) {
+            const dir = path.join(root, name, 'node_modules');
+            if (fs.existsSync(dir)) nestedDirs.push(dir);
+          }
+        } catch (e) { /* 开发目录缺失/权限问题：保持原行为 */ }
+      }
+      for (const dir of nestedDirs) {
+        try { return resolveFilename.call(this, path.join(dir, request)); } catch (e) { /* 换下一个 */ }
+      }
+      throw err;
+    }
+  };
+})();
+
 const BUILTIN_DATA = path.join(__dirname, 'data', 'quote-data.json');
 const USER_DATA_FILE = () => path.join(app.getPath('userData'), 'quote-data.json');
 
@@ -479,8 +514,22 @@ function registerIpc() {
     return builtin;
   });
   ipcMain.handle('data:filePath', () => USER_DATA_FILE());
-  ipcMain.handle('excel:export', (e, data) => exportExcel(data || loadData(), BrowserWindow.fromWebContents(e.sender)));
-  ipcMain.handle('excel:import', (e) => importExcel(BrowserWindow.fromWebContents(e.sender)));
+  // 导入导出统一把异常转成 { ok:false, error }：ipcMain.handle 抛出去会变成
+  // 渲染进程里一个没人处理的 Promise 拒绝，界面看上去就是「点了没反应」。
+  ipcMain.handle('excel:export', async (e, data) => {
+    try {
+      return await exportExcel(data || loadData(), BrowserWindow.fromWebContents(e.sender));
+    } catch (err) {
+      return { ok: false, error: (err && err.message) || String(err) };
+    }
+  });
+  ipcMain.handle('excel:import', async (e) => {
+    try {
+      return await importExcel(BrowserWindow.fromWebContents(e.sender));
+    } catch (err) {
+      return { ok: false, error: (err && err.message) || String(err) };
+    }
+  });
   ipcMain.handle('quote:print', printQuoteHtml);
   ipcMain.handle('quote:savePdf', saveQuotePdf);
   ipcMain.handle('shell:openPath', (_e, p) => shell.openPath(p));

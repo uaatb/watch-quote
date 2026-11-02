@@ -1524,16 +1524,37 @@ function resetQuote() {
 
 /* ---------- Excel ---------- */
 async function doExportExcel() {
-  const r = await window.api.exportExcel(state.data);
-  if (r && r.ok) {
+  const btn = $('btn-export');
+  if (btn.disabled) return; // 连点只走一次，别弹出两个保存框
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '导出中…';
+  try {
+    const r = await window.api.exportExcel(state.data);
+    if (!r || r.canceled) return; // 用户自己在保存框点了取消，不用再提示
+    if (!r.ok) {
+      toast('导出失败：' + (r.error || '未知错误'), { error: true });
+      return;
+    }
     toast('已导出 ' + r.count + ' 条报价', { action: '打开位置', onAction: () => window.api.openPath(r.dir) });
-  } else if (r && r.error) {
-    toast('导出失败：' + r.error, { error: true });
+  } catch (e) {
+    // 主进程异常以前会变成一个没人处理的 Promise 拒绝，界面上什么都不发生；
+    // 现在至少要把原因说出来，别让用户对着一个没反应的按钮猜。
+    toast('导出失败：' + ((e && e.message) || e), { error: true });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
   }
 }
 
 async function doImportExcel() {
-  const r = await window.api.importExcel();
+  let r;
+  try {
+    r = await window.api.importExcel();
+  } catch (e) {
+    toast('导入失败：' + ((e && e.message) || e), { error: true });
+    return;
+  }
   if (!r || !r.ok) {
     if (r && r.error) toast('导入失败：' + r.error, { error: true });
     return;
