@@ -1167,7 +1167,9 @@ body.is-dragging * { cursor: grabbing !important; user-select: none; -webkit-use
 
 .toast-stack {
   position: fixed;
-  left: 24px;
+  /* 从侧栏右边开始：左下角是「导出 Excel / 导入 / 新增型号」，
+     提示条压上去会把点击整条吞掉——点导出像是没反应（v1.0.5 的投诉里就有这条）。 */
+  left: 256px;
   bottom: 44px;
   z-index: 60;
   display: flex;
@@ -1298,6 +1300,7 @@ body.is-dragging * { cursor: grabbing !important; user-select: none; -webkit-use
 
 @media (max-width: 1080px) {
   .workspace { grid-template-columns: 204px minmax(0, 1fr); }
+  .toast-stack { left: 228px; } /* 204 侧栏 + 24 间距 */
   .brand-shop { display: none; }
   .search { flex-basis: 360px; }
   .c-color { width: 106px; }

@@ -346,14 +346,18 @@ async function saveQuotePdf(event, html) {
   });
   if (canceled || !filePath) return { ok: false, canceled: true };
   const printWin = await renderQuoteDoc(win, html);
-  const buffer = await printWin.webContents.printToPDF({
-    printBackground: true,
-    margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 },
-    pageSize: 'A4'
-  });
-  fs.writeFileSync(filePath, buffer);
-  printWin.destroy();
-  return { ok: true, filePath };
+  try {
+    const buffer = await printWin.webContents.printToPDF({
+      printBackground: true,
+      margins: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 },
+      pageSize: 'A4'
+    });
+    fs.writeFileSync(filePath, buffer);
+    return { ok: true, filePath };
+  } finally {
+    // 生成失败也别把隐藏窗口留在后台
+    if (!printWin.isDestroyed()) printWin.destroy();
+  }
 }
 
 /* ---------- 自动更新 ---------- */
@@ -530,8 +534,22 @@ function registerIpc() {
       return { ok: false, error: (err && err.message) || String(err) };
     }
   });
-  ipcMain.handle('quote:print', printQuoteHtml);
-  ipcMain.handle('quote:savePdf', saveQuotePdf);
+  // 打印/PDF 同样把异常转成 { ok:false, error }，别让它变成渲染进程里
+  // 一个没人处理的拒绝——那样用户只会看到「点了没反应」。
+  ipcMain.handle('quote:print', async (event, html) => {
+    try {
+      return await printQuoteHtml(event, html);
+    } catch (err) {
+      return { ok: false, error: (err && err.message) || String(err) };
+    }
+  });
+  ipcMain.handle('quote:savePdf', async (event, html) => {
+    try {
+      return await saveQuotePdf(event, html);
+    } catch (err) {
+      return { ok: false, error: (err && err.message) || String(err) };
+    }
+  });
   ipcMain.handle('shell:openPath', (_e, p) => shell.openPath(p));
 }
 

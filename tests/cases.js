@@ -352,6 +352,34 @@
     window.api.exportExcel = keepExportApi;
     dropToasts();
 
+    // 提示条不能挡住左下角的「导出 Excel」——v1.0.5 里点着没反应就是它压住了
+    toast('测试提示条');
+    await sleep(80);
+    const exportBtn = $('#btn-export');
+    const exportRect = exportBtn.getBoundingClientRect();
+    const hitEl = document.elementFromPoint(exportRect.left + exportRect.width / 2, exportRect.top + exportRect.height / 2);
+    ok('L9 提示条不挡住导出按钮', hitEl === exportBtn || exportBtn.contains(hitEl), hitEl ? hitEl.tagName + '.' + hitEl.className : 'null');
+    dropToasts();
+
+    // 打印 / PDF 失败也要有提示（和导出同一类静默失败）
+    const keepPrintApi = window.api.printQuote;
+    const keepPdfApi = window.api.saveQuotePdf;
+    const cartModel = state.data.models[0];
+    state.cart = [{ modelId: cartModel.id, itemId: cartModel.items[0].id, qty: 1 }];
+    renderCart(); renderBadge();
+    window.api.printQuote = async () => { throw new Error('print boom'); };
+    $('#btn-print').click(); await sleep(220);
+    ok('L10 打印异常有提示', /打印失败.*print boom/.test(lastToast()), lastToast());
+    dropToasts();
+    window.api.saveQuotePdf = async () => ({ ok: false, error: 'pdf boom' });
+    $('#btn-save-pdf').click(); await sleep(220);
+    ok('L11 PDF 保存失败有提示', /保存失败.*pdf boom/.test(lastToast()), lastToast());
+    window.api.printQuote = keepPrintApi;
+    window.api.saveQuotePdf = keepPdfApi;
+    state.cart = [];
+    renderCart(); renderBadge();
+    dropToasts();
+
     ok('Z 全程无 JS 错误', (window.__errs || []).length === 0, (window.__errs || []).join(' ~ '));
   } catch (e) {
     log.push('THROW ' + ((e && e.stack) || e));

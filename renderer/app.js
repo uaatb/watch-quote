@@ -1475,20 +1475,29 @@ function buildQuoteHtml() {
 
 async function doPrint() {
   if (!cartRows().length) { toast('报价单是空的', { error: true }); return; }
-  await window.api.printQuote(buildQuoteHtml());
+  try {
+    const r = await window.api.printQuote(buildQuoteHtml());
+    if (r && r.ok === false) toast('打印失败：' + (r.error || '未知错误'), { error: true });
+  } catch (e) {
+    toast('打印失败：' + ((e && e.message) || e), { error: true });
+  }
 }
 
 async function doSavePdf() {
   if (!cartRows().length) { toast('报价单是空的', { error: true }); return; }
-  const r = await window.api.saveQuotePdf(buildQuoteHtml());
-  if (r && r.ok) {
-    toast('PDF 已保存：' + r.filePath.split(/[\\/]/).pop(), {
-      action: '打开',
-      onAction: () => window.api.openPath(r.filePath)
-    });
-  } else if (r && r.error) {
-    toast('保存失败：' + r.error, { error: true });
+  let r;
+  try {
+    r = await window.api.saveQuotePdf(buildQuoteHtml());
+  } catch (e) {
+    toast('保存失败：' + ((e && e.message) || e), { error: true });
+    return;
   }
+  if (!r || r.canceled) return;
+  if (!r.ok) { toast('保存失败：' + (r.error || '未知错误'), { error: true }); return; }
+  toast('PDF 已保存：' + String(r.filePath || '报价单.pdf').split(/[\\/]/).pop(), {
+    action: '打开',
+    onAction: () => window.api.openPath(r.filePath)
+  });
 }
 
 function newQuote() {
@@ -1708,10 +1717,14 @@ function bindEvents() {
   $('btn-help').addEventListener('click', () => $('dlg-help').showModal());
   $('btn-help-close').addEventListener('click', () => $('dlg-help').close());
   $('btn-data-file').addEventListener('click', async () => {
-    const p = await window.api.dataFilePath();
-    const dir = p.replace(/[\\/][^\\/]+$/, '');
-    window.api.openPath(dir);
-    toast('数据文件：' + p);
+    try {
+      const p = await window.api.dataFilePath();
+      const dir = p.replace(/[\\/][^\\/]+$/, '');
+      window.api.openPath(dir);
+      toast('数据文件：' + p);
+    } catch (e) {
+      toast('打不开数据目录：' + ((e && e.message) || e), { error: true });
+    }
   });
   $('btn-export').addEventListener('click', doExportExcel);
   $('btn-import').addEventListener('click', doImportExcel);
@@ -1803,7 +1816,14 @@ async function resetData() {
     okText: '恢复内置数据',
   });
   if (!ok) return;
-  state.data = normalizeData(await window.api.resetData()).data;
+  let fresh;
+  try {
+    fresh = await window.api.resetData();
+  } catch (e) {
+    toast('恢复失败：' + ((e && e.message) || e), { error: true });
+    return;
+  }
+  state.data = normalizeData(fresh).data;
   state.selectedModelId = null;
   state.selectedItemId = null;
   state.cart = [];
